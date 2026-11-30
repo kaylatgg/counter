@@ -436,6 +436,25 @@ Approved as "Iteration 3", November 26, 2026. Code: `app/projects-view.js`; math
 - **Bars:** one scale for the whole page (`barScaleCents` of every rate shown and the largest target), so pressing a pill never moves a bar. Track 10px, fully rounded, `--rule-warm`; the fill is `--red` for Working (coral means "now") and `--charcoal` for Quoted and Paid, from $0; a negative rate fills nothing, and Quoted with no offer shows only the track and mark. One target mark per row: 2px `--ink`, 5px past the track above and below, radius 2px. The row's target is the timeline's for Working and Paid, and the calculation's for Quoted. When every bar in a table shares a target, its header says "Target $25" (12px mono, centered over the mark, kept inside the column); when they differ, the header label is empty and each rate gets a 12px `--muted` second line, "Target $30". The bars are `aria-hidden`; the rates are text, and the bar column's header is the hidden "Rate compared with target". No transitions.
 - **Tablet (760 to 1023px):** three lines per row: the name (the job under it in 12px mono), the number, rate, and date; the bar across the row; the actions. **Phone (under 760px):** the name; "Menu · Nov 21" (the job cell stays for screen readers, with a copy shown here); the number and rate on one line; the bar; the actions. Below 1024px the column headers are visually hidden (kept for screen readers), a small 12px mono `--muted` label sits above each number and rate ("Agreed", "Pays now"), and "Target $25" sits above the first bar's mark in each table.
 
+## Counter learns (screen 1)
+
+Code: `app/learn-panel.js`; math: `learn.js`. Built from the build prompt's specs (the "Iteration 3" mockup wasn't in the repo).
+
+- **Where:** in the left column of screen 1, right after 02 The work, as its own `<section id="learn-panel">`, 56px above, like 02 The work above its heading. Below 1024px it has a 1px `--ink` rule on top with 24px under it; on desktop the rule is dropped, since right under the last work row's hairline the two read as a doubled line (Kayla's call). Not under the tally, so the right column (tally, 03, 04, Check the offer) stays short and sticky on desktop. On phones it sits after the hours, in the normal order.
+- **When:** at least 3 paid projects of the current job type count (see `learn.js`), the calculation is unsaved or a Quoted project, and the hours have no errors and add up to more than 0. Working and Paid projects hide it. It follows the hours live, and checks again whenever screen 1 shows.
+- **Text:** "From your 3 paid menu projects" (12px `--ink-2`, the job's name lowercased), then the h2 (32px, weight 400; 24px on phones): "Your own work ran about 10% over what you planned." ("under", or "Your own work matched what you planned.").
+- **Chart:** one row per counted project, newest first, on one shared scale (the largest of own + client hours and planned on any row, times 1.1, up to a whole hour). Each row: the name (15px), a 16px bar from 0 with 3px gaps and rounded outer ends, and the value on the right: the difference at 20px weight 300 ("+0.5 hrs", "−1 hr" with U+2212, or "On plan") over "10 → 10.5 hrs" (12px `--ink-2`). On phones the value sits under the bar, left-aligned, on every row. The bar's parts, in order:
+  - "You planned": `--choice-off`, the smaller of planned and own.
+  - "Took you longer": `--charcoal`, own − planned.
+  - "Planned but not needed": transparent with a 1px `--ink-3` inset outline, planned − own.
+  - "Client added after yes, not counted": `--rule-warm` with a 1px `--ink-3` inset outline, the request hours.
+- **Legend:** under the chart, 12px `--ink-2`, 14px swatches (3px radius), only the parts that appear.
+- **Words for screen readers:** the bars are `aria-hidden`; a visually hidden list says each row: "Luigi's menu: planned 10 hrs, your own work took 10.5. The client added 2.5." The panel isn't announced live.
+- **Advice (18px):** "So for this menu, plan **11 hrs**, not 10." (the number weight 500). The job is named with its phrase, without "a" or "an" ("this set of social posts", "this event shoot"). When the suggestion rounds to what's there already: "Your 10 hrs already allows for that." When matched: no advice line.
+- **Note (15px `--ink-2`, up to 36em):** with a suggestion, "To use it, add the extra time to the tasks that usually run long." ("take the time off the tasks that usually run short." for under). When clients added hours: "Clients also added about 2 hrs per project after saying yes. That isn't counted here, since it's their request, not your planning."
+- **Tally pill:** with a suggestion, "Counter suggests **11 hrs**" under the tally's total: 32px tall, fully rounded, `--bg` fill (the tally is `--paper`), 14px, the number weight 500. Text, not a button. Phones hide the tally, so they have no pill; the advice line says the same.
+- No animation.
+
 ## Don'ts
 
 - No black page, no lime, no heavy font weights for numbers.
