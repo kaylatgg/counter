@@ -1221,6 +1221,16 @@ legend {
   border-top: 1px solid var(--ink);
 }
 
+/* Desktop: the last work row's hairline is 56px above, and a second rule read
+   as a doubled line, so only the space stays, like 02 The work above its
+   heading. */
+@media (min-width: 1024px) {
+  .learn {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
 .learn-source {
   font-size: 12px;
   color: var(--ink-2);
