@@ -101,7 +101,7 @@ function applyShare(onLoad) {
   const state = { screen: "results" };
   history.replaceState(state, "", addressFor(state));
   showSharedNote(shared.status);
-  if (lastResult && byId("result-summary") && !document.querySelector(".results-pair").hidden) {
+  if (lastResult && !byId("result-summary").hidden) {
     revealResults(quiet);
   } else {
     openResults(quiet);

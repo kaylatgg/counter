@@ -957,11 +957,15 @@ function renderPricingCard() {
 }
 
 // After "Fix [project]" opens screen 2: go to its Ways to close the gap.
+// A Working or Paid project has none (the price is agreed), so it stays at the top.
 function landOnGapSection() {
   if (!landOnGap) return;
   landOnGap = false;
   const section = byId("gap-section");
-  if (section.hidden) return;
+  if (section.hidden) {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return;
+  }
   section.scrollIntoView({ behavior: reduceMotion.matches ? "instant" : "smooth", block: "start" });
   byId("gap-heading").focus({ preventScroll: true });
 }

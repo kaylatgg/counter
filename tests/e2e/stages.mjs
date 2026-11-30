@@ -30,6 +30,8 @@ const state = (p) => p.evaluate(() => {
     focus: document.activeElement && document.activeElement.id,
     open: [...document.querySelectorAll("dialog")].filter((d) => d.open).map((d) => d.id),
     announced: text("announcer"),
+    // The quote tools: [Ways to close the gap, Your price and Your reply], by their hidden attribute.
+    tools: [!document.getElementById("gap-section").hidden, !document.querySelector(".results-pair").hidden],
   };
 });
 const check = (ctx, where, got, want) => {
@@ -52,7 +54,7 @@ await forEachConfig(async (ctx) => {
   await tap(ctx, "#save-project"); await p.waitForTimeout(150);
   await p.fill("#save-name", "Luigi's menu");
   await p.keyboard.press("Enter"); await p.waitForTimeout(250);
-  check(ctx, "quoted", await state(p), { bar: true, stage: "quoted", forward: "They said yes", back: null, paidOn: null, hero: true, projectHero: false, pricing: false });
+  check(ctx, "quoted", await state(p), { bar: true, stage: "quoted", forward: "They said yes", back: null, paidOn: null, hero: true, projectHero: false, pricing: false, tools: [true, true] });
   if (await p.textContent("#hero-amount") !== "15.65") note(ctx, "quoted", "hero changed: " + await p.textContent("#hero-amount"), "high");
   await axe(ctx, "quoted");
 
@@ -89,6 +91,7 @@ await forEachConfig(async (ctx) => {
     label: "This project pays now, after expenses", amount: "21.74", job: "Menu · working since " + today,
     sentence: "11.5 hrs for $270. You planned $21.74 an hour.",
     stats: ["Agreed price $270", "Hours planned 11.5hrs", "Planned rate $21.74/hr"], rows: ["Planned $21.74/hr"],
+    tools: [false, false],
   };
   check(ctx, "working", await state(p), Object.assign({ open: [], focus: "project-hero-label", announced: "Moved to Working" }, working));
   let saved = (await savedProjects(p))[0];
@@ -102,10 +105,11 @@ await forEachConfig(async (ctx) => {
 
   // Editing the calculation keeps the snapshots and the project hero.
   await tap(ctx, '#result button[data-target=rounds][data-step="1"]'); await p.waitForTimeout(1300);
-  check(ctx, "working, rounds +1", await state(p), { amount: "21.74", stats: working.stats });
+  check(ctx, "working, rounds +1", await state(p), { amount: "21.74", stats: working.stats, tools: [false, false] });
   saved = (await savedProjects(p))[0];
   if (saved.inputs.rounds !== "3" || saved.timeline.agreedCents !== 27000) note(ctx, "working, rounds +1", "saved " + saved.inputs.rounds + " " + JSON.stringify(saved.timeline), "high");
   await tap(ctx, '#result button[data-target=rounds][data-step="-1"]'); await p.waitForTimeout(1300);
+  check(ctx, "working, rounds back", await state(p), { tools: [false, false] });
 
   // Mark as paid: Escape, then an error, then 310 and 13.
   await tap(ctx, "#stage-forward"); await p.waitForTimeout(150);
@@ -134,7 +138,7 @@ await forEachConfig(async (ctx) => {
     label: "This project really paid, after expenses", amount: "22.31", job: "Menu · paid " + today,
     sentence: "13 hrs for $310. You planned $21.74 an hour.",
     stats: ["Received $310", "Real hours 13hrs", "Planned rate $21.74/hr"], rows: ["Planned $21.74/hr", "Real $22.31/hr"],
-    focus: "project-hero-label", announced: "Marked as paid",
+    focus: "project-hero-label", announced: "Marked as paid", tools: [false, false],
   });
   await axe(ctx, "paid");
   await sideways(ctx, "paid"); await badText(ctx, "paid");
@@ -148,13 +152,13 @@ await forEachConfig(async (ctx) => {
   check(ctx, "back dialog, Escape", await state(p), { open: [], focus: "stage-back", stage: "paid" });
   await tap(ctx, "#stage-back"); await p.waitForTimeout(150);
   await tap(ctx, "#back-yes"); await p.waitForTimeout(300);
-  check(ctx, "back to working", await state(p), { stage: "working", amount: "21.74", rows: ["Planned $21.74/hr"], announced: "Moved back to Working" });
+  check(ctx, "back to working", await state(p), { stage: "working", amount: "21.74", rows: ["Planned $21.74/hr"], announced: "Moved back to Working", tools: [false, false] });
 
   // Then to Quoted: today's hero is back.
   await tap(ctx, "#stage-back"); await p.waitForTimeout(150);
   if (await p.textContent("#back-question") !== "Move back to Quoted?" || await p.textContent("#back-text") !== "The agreed price is cleared.") note(ctx, "back dialog 2", "text", "high");
   await tap(ctx, "#back-yes"); await p.waitForTimeout(300);
-  check(ctx, "back to quoted", await state(p), { stage: "quoted", hero: true, projectHero: false, pricing: false, forward: "They said yes", back: null, focus: "hero-label" });
+  check(ctx, "back to quoted", await state(p), { stage: "quoted", hero: true, projectHero: false, pricing: false, forward: "They said yes", back: null, focus: "hero-label", tools: [true, true] });
   if (await p.textContent("#hero-amount") !== "15.65") note(ctx, "back to quoted", "hero " + await p.textContent("#hero-amount"), "high");
   saved = (await savedProjects(p))[0];
   if (saved.timeline !== undefined) note(ctx, "back to quoted", "timeline still saved", "high");
@@ -182,9 +186,16 @@ await forEachConfig(async (ctx) => {
   check(ctx, "seeded working", await state(p), { stage: "working", projectHero: true, hero: false, amount: "25.00",
     sentence: "10 hrs for $270. You planned $25.00 an hour.", rows: ["Planned $25.00/hr"] });
   await p.evaluate(() => go({ screen: "results", project: "q1" })); await p.waitForTimeout(300);
-  check(ctx, "switched to quoted", await state(p), { stage: "quoted", projectHero: false, hero: true });
+  check(ctx, "switched to quoted", await state(p), { stage: "quoted", projectHero: false, hero: true, tools: [true, true] });
   await p.goBack(); await p.waitForTimeout(300);
-  check(ctx, "Back to working", await state(p), { stage: "working", projectHero: true });
+  check(ctx, "Back to working", await state(p), { stage: "working", projectHero: true, tools: [false, false] });
+
+  // "Fix [project]" on a Working project opens it at the top, not at the hidden gap section.
+  await p.evaluate(() => go({ screen: "projects" })); await p.waitForTimeout(300);
+  await p.evaluate(() => { landOnGap = true; go({ screen: "results", project: "w1" }); }); await p.waitForTimeout(600);
+  const landed = await p.evaluate(() => ({ y: Math.round(window.scrollY), focus: document.activeElement && document.activeElement.id }));
+  if (landed.y !== 0 || landed.focus === "gap-heading") note(ctx, "fix, working", JSON.stringify(landed), "high");
+  check(ctx, "fix, working", await state(p), { stage: "working", tools: [false, false] });
 
   // Read only (a newer version saved the projects): no stage actions.
   await p.evaluate((list) => localStorage.setItem("counter.v2", JSON.stringify({ version: 4, projects: list })), seeded);
