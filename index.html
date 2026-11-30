@@ -61,6 +61,7 @@
   <script src="app/projects-view.js" defer></script>
   <script src="app/stages.js" defer></script>
   <script src="app/requests.js" defer></script>
+  <script src="app/learn-panel.js" defer></script>
   <script src="app/motion.js" defer></script>
   <script src="app/share-and-image.js" defer></script>
   <script src="app/start.js" defer></script>
@@ -473,6 +474,17 @@
               </div>
             </fieldset>
           </fieldset>
+
+          <!-- Counter learns: what paid projects of this job type say about the hours. -->
+          <section class="learn" id="learn-panel" aria-labelledby="learn-title" hidden>
+            <p class="learn-source" id="learn-source"></p>
+            <h2 class="learn-title" id="learn-title"></h2>
+            <div class="learn-chart" id="learn-chart" aria-hidden="true"></div>
+            <ul class="visually-hidden" id="learn-facts"></ul>
+            <ul class="learn-legend" id="learn-legend"></ul>
+            <p class="learn-advice" id="learn-advice"></p>
+            <p class="learn-note" id="learn-note"></p>
+          </section>
         </div>
 
         <div class="inputs-column">
@@ -484,6 +496,7 @@
               <p class="tally-forgotten mono-note" id="tally-forgotten">5.5 hrs usually forgotten</p>
             </div>
             <p class="tally-total"><output id="total-hours">11.5</output><span class="tally-unit" id="total-unit">hrs</span></p>
+            <p class="tally-suggest" id="tally-suggest" hidden>Counter suggests <strong id="tally-suggest-hours"></strong></p>
             <div class="tally-bar" id="tally-bar" aria-hidden="true"></div>
           </section>
 

@@ -223,6 +223,7 @@ function renderTotals(hours) {
   const forgotten = byId("tally-forgotten");
   forgotten.textContent = hours ? calc.formatHours(hours.total - hours.production) + " usually forgotten" : "";
   show(forgotten, Boolean(hours));
+  renderLearnPanel(hours);
   layoutTally(hours);
 }
 

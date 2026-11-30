@@ -46,6 +46,8 @@ function openInputs() {
   showScreen("inputs");
   // Screen 1 was hidden while a project loaded, so its pill row scrolls now.
   showSelectedJobPill();
+  // A stage may have changed on screen 2, so Counter learns checks again.
+  renderLearnPanel(lastHours);
   // The tally measures its width, so it draws once screen 1 is showing.
   relayoutCharts();
   focusScreen(byId("page-title"));

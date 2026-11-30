@@ -1194,6 +1194,186 @@ legend {
   height: 38px;
 }
 
+/* "Counter suggests 11 hrs" under the tally's total: text, not a button. On
+   the page color, since the tally itself is --paper. */
+.tally-suggest {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin-top: 16px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 14px;
+}
+
+.tally-suggest strong {
+  margin-left: 0.3em;
+  font-weight: 500;
+}
+
+/* Counter learns (app/learn-panel.js, docs/DESIGN.md "Counter learns"): open
+   on the page after 02 The work, under a 1px ink rule. Bars share one scale
+   from 0. */
+.learn {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ink);
+}
+
+.learn-source {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.learn-title {
+  margin-top: 12px;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.learn-chart {
+  display: grid;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.learn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 8px;
+}
+
+.learn-name {
+  flex: 1 0 100%;
+  font-size: 15px;
+}
+
+.learn-bar {
+  display: flex;
+  flex: 1 1 200px;
+  gap: 3px;
+  min-width: 0;
+  height: 16px;
+}
+
+.learn-part {
+  flex: none;
+  height: 100%;
+}
+
+.learn-part:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.learn-part:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.learn-part:only-child {
+  border-radius: 8px;
+}
+
+.learn-part-planned {
+  background: var(--choice-off);
+}
+
+.learn-part-longer {
+  background: var(--charcoal);
+}
+
+.learn-part-unused {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.learn-part-client {
+  background: var(--rule-warm);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.learn-value {
+  display: grid;
+  flex: none;
+  min-width: 7.5em;
+  text-align: right;
+}
+
+.learn-difference {
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 1.2;
+}
+
+.learn-from {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.learn-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.learn-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.learn-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.learn-advice {
+  margin-top: 28px;
+  font-size: 18px;
+}
+
+.learn-advice strong {
+  font-weight: 500;
+}
+
+.learn-note {
+  max-width: 36em;
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.learn-advice[hidden] + .learn-note {
+  margin-top: 28px;
+}
+
+@media (max-width: 759px) {
+  .learn-title {
+    font-size: 24px;
+  }
+
+  /* Every row the same: the value under the bar, on the left. */
+  .learn-bar {
+    flex-basis: 100%;
+  }
+
+  .learn-value {
+    min-width: 0;
+    text-align: left;
+  }
+}
+
 /* 03 Your numbers and 04 Their offer: big light values in two columns. */
 
 .field-row {
