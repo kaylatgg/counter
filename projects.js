@@ -270,11 +270,38 @@ function formatEdited(iso, now) {
   return date.getFullYear() === now.getFullYear() ? text : text + ", " + date.getFullYear();
 }
 
-// The Projects dashboard: what the saved offers paid against each target,
-// after expenses. A project counts when it has an offer, its numbers work
-// (a broken price to send doesn't block, like the list), and it has hours.
+// The Projects dashboard: what each project paid against its target, after
+// expenses. The numbers depend on the stage:
+// - Quoted: the saved offer. It counts when it has an offer, its numbers work
+//   (a broken price to send doesn't block, like the list), and it has hours.
+// - Working: the agreed price plus every charged request, over the planned
+//   hours plus every request's hours, at the target agreed with the price.
+// - Paid: what was received, over the real hours.
+// Working and Paid use only the timeline, so they count even when the
+// calculation has no offer or has errors. A timeline that can't be read, or
+// a $0 target, leaves the project out.
 // Each job is rounded to whole dollars first, so every total adds up.
 function pricingJob(project) {
+  const timeline = projectStages.timelineOf(project);
+  if (!timeline) return null;
+  if (timeline.stage === "quoted") return quotedPricingJob(project);
+  if (!(timeline.targetCents > 0)) return null;
+  const working = timeline.stage === "working";
+  const requestHours = timeline.requests.reduce(function (total, request) { return total + request.hours; }, 0);
+  const charges = timeline.requests.reduce(function (total, request) { return total + request.chargeCents; }, 0);
+  const hours = projectStages.roundHours(working ? timeline.plannedHours + requestHours : timeline.actualHours);
+  const amount = (working ? timeline.agreedCents + charges : timeline.receivedCents) / 100;
+  const expenses = timeline.expensesCents / 100;
+  const rate = timeline.targetCents / 100;
+  // Hours the amount doesn't pay for at the target, the way calc works it out.
+  let unpaidHours;
+  if (amount < expenses) unpaidHours = hours;
+  else if ((amount - expenses) / rate >= hours - 1e-9) unpaidHours = 0;
+  else unpaidHours = hours - (amount - expenses) / rate;
+  return pricingFields(project, timeline.stage, rate, hours, amount, expenses, (amount - expenses) / hours, unpaidHours);
+}
+
+function quotedPricingJob(project) {
   if (project.inputs.offerStatus !== "amount") return null;
   const raw = Object.assign({}, project.inputs, { quote: project.quote });
   const checked = projectCalc.validateInputs(raw, project.job);
@@ -282,23 +309,29 @@ function pricingJob(project) {
   if (blocking.length) return null;
   const r = projectCalc.calculate(checked.values);
   if (!r.hasHours || !r.offer) return null;
-  const targetPay = Math.round(r.rate * r.hours.total);
-  const kept = Math.round(r.offer.amount - r.expenses);
+  return pricingFields(project, "quoted", r.rate, r.hours.total, r.offer.amount, r.expenses,
+    r.offer.hourlyAfter, r.offer.unpaidHours);
+}
+
+function pricingFields(project, stage, rate, hours, amount, expenses, hourlyAfter, unpaidHours) {
+  const targetPay = Math.round(rate * hours);
+  const kept = Math.round(amount - expenses);
   return {
     id: project.id,
     name: project.name,
     created: project.created,
-    rate: r.rate,
-    hours: r.hours.total,
-    offer: r.offer.amount,
-    expenses: r.expenses,
-    hourlyAfter: r.offer.hourlyAfter,
+    stage: stage,
+    rate: rate,
+    hours: hours,
+    offer: amount,
+    expenses: expenses,
+    hourlyAfter: hourlyAfter,
     targetPay: targetPay,
     kept: kept,
     step: kept - targetPay,
-    percent: r.offer.hourlyAfter / r.rate,
+    percent: hourlyAfter / rate,
     metTarget: kept >= targetPay,
-    unpaidHours: r.offer.unpaidHours,
+    unpaidHours: unpaidHours,
   };
 }
 
@@ -331,8 +364,9 @@ function pricingSummary(list) {
   const created = jobs.map(function (job) { return job.created; })
     .sort(function (a, b) { return Date.parse(a) - Date.parse(b); });
 
-  // The biggest fix: the most negative step, if any.
-  const short = jobs.filter(function (job) { return job.step < 0; });
+  // The biggest fix: the most negative step among Quoted jobs, if any. An
+  // agreed price can't be fixed anymore.
+  const short = jobs.filter(function (job) { return job.step < 0 && job.stage === "quoted"; });
   const biggestFix = short.length ? stableSort(short, function (a, b) { return a.step - b.step; })[0] : null;
   const gapShare = biggestFix && shortfall > 0 ? -biggestFix.step / shortfall : null;
 
@@ -365,6 +399,10 @@ function pricingSummary(list) {
     withFixPercent: biggestFix ? (kept - biggestFix.step) / targetPay : null,
     // Used only when part of the gap, not all of it, came from one job.
     gapShare: gapShare !== null && gapShare < 1 ? gapShare : null,
+    // Jobs that came up short, at any stage. When the biggest fix covers the
+    // whole gap, 1 means all of it came from that job; more means gains
+    // elsewhere offset the others, so fixing it alone would close the gap.
+    shortCount: jobs.filter(function (job) { return job.step < 0; }).length,
     steps: steps,
     other: other,
     byPercent: stableSort(jobs, function (a, b) { return a.percent - b.percent; }),
@@ -375,7 +413,7 @@ function pricingSummary(list) {
 // N hours": rounding to tenths would call 10.1 of 69.5 hours (about 1 in 7)
 // "1 of every 10". More than a quarter reads as "N of every 10 hours".
 function unpaidLine(unpaidHours, hours) {
-  const lead = "Hours the offers did not cover. ";
+  const lead = "Hours the prices did not cover. ";
   if (unpaidHours <= 1e-9) return "Every hour was covered.";
   if (Math.abs(unpaidHours - hours) <= 1e-9) return "None of your hours were covered.";
   const share = unpaidHours / hours;
