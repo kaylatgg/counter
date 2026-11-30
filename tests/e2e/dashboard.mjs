@@ -89,7 +89,7 @@ await forEachConfig(async (ctx) => {
     "dash-gapline": "Social posts, Oct 14 is 74% of the gap.",
     "dash-meta": "5 jobs · Oct 7 to Oct 15 · after expenses",
     "dash-unpaid": "28.4",
-    "dash-unpaid-line": "Hours the offers did not cover. About 4 of every 10 hours.",
+    "dash-unpaid-line": "Hours the prices did not cover. About 4 of every 10 hours.",
     "dash-paid-hours": "41.1 hrs",
     "dash-unpaid-hours": "28.4 hrs",
     "dash-met": "1",

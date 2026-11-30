@@ -409,7 +409,7 @@ function pricingSummary(list) {
 // N hours": rounding to tenths would call 10.1 of 69.5 hours (about 1 in 7)
 // "1 of every 10". More than a quarter reads as "N of every 10 hours".
 function unpaidLine(unpaidHours, hours) {
-  const lead = "Hours the offers did not cover. ";
+  const lead = "Hours the prices did not cover. ";
   if (unpaidHours <= 1e-9) return "Every hour was covered.";
   if (Math.abs(unpaidHours - hours) <= 1e-9) return "None of your hours were covered.";
   const share = unpaidHours / hours;
