@@ -211,6 +211,10 @@ await forEachConfig(async (ctx) => {
   await p.goto(BASE + "#projects"); await p.waitForTimeout(250);
   const one = await p.evaluate(() => [document.getElementById("dash-based").textContent, document.getElementById("dash-gapline").textContent, document.getElementById("dash-meta").textContent]);
   if (one.join("|") !== "Based on 1 of 2 projects. The rest need an offer or hours.|All of it came from Menu, Oct 11.|1 job · Oct 11 · after expenses") note(ctx, "one project", one.join(" | "), "medium");
+  // Two short jobs, but a gain offsets one: Menu (-$108) alone is more than the $88 gap.
+  await seed(p, [project("Menu, Oct 11", 25, 11.5, 200, 20, 11), project("Short, Oct 2", 25, 10, 240, 20, 2), project("Over, Oct 3", 25, 10, 320, 20, 3)], "#projects");
+  const closes = await p.evaluate(() => [document.getElementById("dash-gapline").hidden, document.getElementById("dash-gapline").textContent]);
+  if (closes.join("|") !== "false|Fixing Menu, Oct 11 alone would close the whole gap.") note(ctx, "fix closes the gap", closes.join(" | "), "medium");
   // None counted: one line instead of the dashboard.
   await seed(p, [noOffer], "#projects");
   const none = await p.evaluate(() => [document.getElementById("dashboard").hidden, document.getElementById("dashboard-empty").hidden, document.getElementById("dashboard-empty").textContent]);

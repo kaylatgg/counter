@@ -399,6 +399,10 @@ function pricingSummary(list) {
     withFixPercent: biggestFix ? (kept - biggestFix.step) / targetPay : null,
     // Used only when part of the gap, not all of it, came from one job.
     gapShare: gapShare !== null && gapShare < 1 ? gapShare : null,
+    // Jobs that came up short, at any stage. When the biggest fix covers the
+    // whole gap, 1 means all of it came from that job; more means gains
+    // elsewhere offset the others, so fixing it alone would close the gap.
+    shortCount: jobs.filter(function (job) { return job.step < 0; }).length,
     steps: steps,
     other: other,
     byPercent: stableSort(jobs, function (a, b) { return a.percent - b.percent; }),

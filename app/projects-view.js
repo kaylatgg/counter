@@ -664,7 +664,8 @@ function renderDashHero(s, now) {
   const fix = s.biggestFix;
   let gapLine = "";
   if (s.shortfall > 0 && s.gapShare !== null) gapLine = fix.name + " is " + percentText(s.gapShare) + " of the gap.";
-  else if (s.shortfall > 0 && fix) gapLine = "All of it came from " + fix.name + ".";
+  else if (s.shortfall > 0 && fix && s.shortCount === 1) gapLine = "All of it came from " + fix.name + ".";
+  else if (s.shortfall > 0 && fix) gapLine = "Fixing " + fix.name + " alone would close the whole gap.";
   byId("dash-gapline").textContent = gapLine;
   show(byId("dash-gapline"), Boolean(gapLine));
 

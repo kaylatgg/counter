@@ -477,8 +477,29 @@ test("one project: all of the gap is its own", function () {
   assert.strictEqual(s.shortfall, 108);
   assert.strictEqual(s.biggestFix.step, -108);
   assert.strictEqual(s.gapShare, null);
+  // The only short job, so the screen says "All of it came from ...".
+  assert.strictEqual(s.shortCount, 1);
   assert.strictEqual(Math.round(s.withFixPercent * 100), 100);
   assert.strictEqual(s.firstCreated, s.lastCreated);
+});
+
+test("other jobs short too, but the biggest fix alone is more than the gap", function () {
+  // Menu -108, Short -30, Over +50: the gap is 88, so fixing Menu alone closes it.
+  const s = store.pricingSummary([
+    priced("Menu, Oct 11", 25, 11.5, 200, 20, 11),
+    priced("Short", 25, 10, 240, 20, 2),
+    priced("Over", 25, 10, 320, 20, 3),
+  ]);
+  assert.strictEqual(s.shortfall, 88);
+  assert.strictEqual(s.biggestFix.name, "Menu, Oct 11");
+  assert.strictEqual(s.gapShare, null);
+  // More than one short job, so the screen says "Fixing ... alone would close the whole gap."
+  assert.strictEqual(s.shortCount, 2);
+});
+
+test("every job at its target: no short jobs", function () {
+  const s = store.pricingSummary([priced("A", 25, 10, 270, 20, 1), priced("B", 25, 4, 100, 0, 2)]);
+  assert.strictEqual(s.shortCount, 0);
 });
 
 test("gains larger than the shortfall: over 100%, still a biggest fix, no share", function () {
@@ -591,6 +612,15 @@ test("the biggest fix is a short Quoted job, even when a Paid one is shorter", f
   assert.strictEqual(s.shortfall, 325 + 108);
   assert.ok(Math.abs(s.gapShare - 108 / 433) < 1e-9);
   assert.ok(Math.abs(s.withFixPercent - (s.kept + 108) / s.targetPay) < 1e-9);
+});
+
+test("short agreed jobs count as short too", function () {
+  // Paid -35 (can't be fixed), Menu -108, Over +100: the gap is 43.
+  const s = store.pricingSummary([paid("Paid", {}, 1), priced("Menu, Oct 11", 25, 11.5, 200, 20, 11), priced("Over", 25, 10, 370, 20, 3)]);
+  assert.strictEqual(s.shortfall, 43);
+  assert.strictEqual(s.biggestFix.name, "Menu, Oct 11");
+  assert.strictEqual(s.gapShare, null);
+  assert.strictEqual(s.shortCount, 2);
 });
 
 test("only short Working or Paid jobs: no biggest fix, but they still count", function () {
