@@ -2,6 +2,9 @@
 // saved result. Uses the example set from projects.test.js: the numbers, the
 // table toggles (and that a rename keeps them), the tooltip, the Fix button
 // landing on Ways to close the gap, and the layout at 375, 768, 1024, and 1440.
+// Working and Paid projects count what was agreed or received, "Client pays"
+// in the table, the tooltip by stage, and the fix card when only agreed jobs
+// came up short.
 import { forEachConfig, note, closeAll, report, BASE, axe, sideways, badText, seedProjects } from "./lib.mjs";
 
 function project(name, rate, hours, offer, expenses, day, offerStatus = "amount") {
@@ -218,7 +221,47 @@ await forEachConfig(async (ctx) => {
   if (over.join("|") !== "171%|nothing short|none") note(ctx, "summary card over 100%", over.join(" | "), "medium");
   await p.goto(BASE + "#projects"); await p.waitForTimeout(250);
   const all = await p.evaluate(() => [document.getElementById("dash-lead").textContent, document.getElementById("dash-gapline").hidden, document.getElementById("dash-fix-line").textContent, document.getElementById("fix-button").hidden, document.getElementById("dash-unpaid-line").textContent, document.getElementById("dash-met-line").textContent]);
-  if (all.join("|") !== "You kept 171% of your target pay. Your offers covered every hour.|true|Every job met your target.|true|Every hour was covered.|Every job paid what you asked for.") note(ctx, "all at target", all.join(" | "), "medium");
+  if (all.join("|") !== "You kept 171% of your target pay. Your prices covered every hour.|true|Every job met your target.|true|Every hour was covered.|Every job paid what you asked for.") note(ctx, "all at target", all.join(" | "), "medium");
   for (const issue of await p.evaluate(LAYOUT)) note(ctx, "layout, all at target", issue, "medium");
+
+  // Agreed and paid projects count their real numbers. Luigi's menu agreed
+  // $270 for 10 hrs ($20 expenses, $25 target) with a free 1 hr request; paid
+  // $310 for 13 real hours. Their calculations say $200, which must not show.
+  const timeline = {
+    stage: "working", quotedAt: "2026-10-11T10:00:00.000Z", workingAt: "2026-10-13T10:00:00.000Z", paidAt: null,
+    agreedCents: 27000, plannedHours: 10, expensesCents: 2000, targetCents: 2500,
+    requests: [{ id: "r1", at: "2026-10-20T10:00:00.000Z", text: "Darker background", hours: 1, decision: "free", rateCents: 2500, chargeCents: 0 }],
+    receivedCents: null, actualHours: null,
+  };
+  const working = Object.assign(project("Working menu, Oct 12", 25, 11.5, 200, 20, 12), { timeline });
+  const paid = Object.assign(project("Paid menu, Oct 11", 25, 11.5, 200, 20, 11), {
+    timeline: Object.assign({}, timeline, { stage: "paid", paidAt: "2026-10-30T10:00:00.000Z", receivedCents: 31000, actualHours: 13 }),
+  });
+  // Only agreed projects came up short: nothing to fix, and a line that says so.
+  await seed(p, [working, paid], "#projects");
+  const agreed = await p.evaluate(() => [document.getElementById("dash-fix-line").textContent, document.getElementById("fix-button").hidden,
+    document.getElementById("dash-fix-amount").hidden, document.getElementById("fix-chart").hidden, document.getElementById("dash-gapline").hidden]);
+  if (agreed.join("|") !== "Your projects that came up short are already agreed. Price the next one at your target.|true|true|true|true") note(ctx, "only agreed short", agreed.join(" | "), "high");
+  for (const issue of await p.evaluate(LAYOUT)) note(ctx, "layout, only agreed short", issue, "medium");
+  // The bullet table: "Client pays" shows what was received and what was agreed.
+  await p.click("#bullet-toggle"); await p.waitForTimeout(50);
+  const squash = (t) => t.split(/\s+/).join(" ").trim();
+  const head = await p.evaluate(() => document.querySelectorAll("#bullet-table thead th")[4].textContent);
+  const agreedRows = (await p.evaluate(() => [...document.querySelectorAll("#bullet-table-rows tr")].map((r) => r.innerText))).map(squash);
+  const clientPays = [squash(head)].concat(agreedRows).join(" | ");
+  if (clientPays !=="Client pays | Paid menu, Oct 11 $22.31/hr $25/hr 89% $310 13 hrs 1.4 hrs | Working menu, Oct 12 $22.73/hr $25/hr 91% $270 11 hrs 1 hr") note(ctx, "client pays", clientPays, "high");
+  await axe(ctx, "dashboard with agreed projects");
+  await sideways(ctx, "dashboard with agreed projects");
+  // The tooltip names the amount by stage (desktop only).
+  if (wide) {
+    await p.click("#bullet-toggle"); await p.waitForTimeout(50);
+    const tips = [];
+    for (const row of await p.$$("#bullet-rows .bullet-row")) {
+      await row.hover(); await p.waitForTimeout(60);
+      tips.push(await p.evaluate(() => document.querySelector("#bullet-tip .bullet-tip-line").textContent));
+    }
+    if (tips.join(" | ") !== "Received $310 · 13 hrs | Agreed $270 · 11 hrs") note(ctx, "tooltip by stage", tips.join(" | "), "medium");
+    await p.mouse.move(0, 0);
+  }
 }, { widths: [375, 768, 1024, 1440] });
 report("dashboard"); await closeAll();

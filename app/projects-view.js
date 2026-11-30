@@ -654,7 +654,7 @@ function renderDashHero(s, now) {
   const lead = byId("dash-lead");
   lead.textContent = "";
   if (s.kept >= s.targetPay) {
-    lead.textContent = "You kept " + percent + " of your target pay. Your offers covered every hour.";
+    lead.textContent = "You kept " + percent + " of your target pay. Your prices covered every hour.";
   } else {
     // "left to right" next to the chart, "down" when it's rows.
     lead.append("You kept " + percent + " of your target pay. Read ",
@@ -834,7 +834,11 @@ function renderFix(s) {
   show(byId("fix-chart"), Boolean(fix));
   show(byId("fix-button"), Boolean(fix));
   if (!fix) {
-    byId("dash-fix-line").textContent = "Every job met your target.";
+    // Only Quoted jobs can be fixed: an agreed price is settled.
+    const agreedShort = s.jobs.some(function (job) { return job.step < 0; });
+    byId("dash-fix-line").textContent = agreedShort
+      ? "Your projects that came up short are already agreed. Price the next one at your target."
+      : "Every job met your target.";
     return;
   }
   byId("dash-fix-amount").textContent = signedMoney(-fix.step);
@@ -852,6 +856,9 @@ function renderFix(s) {
   byId("fix-button").textContent = "Fix " + fix.name;
   byId("fix-button").dataset.id = fix.id;
 }
+
+// The tooltip's first word for the amount, by stage.
+const TIP_AMOUNT = { quoted: "Offer", working: "Agreed", paid: "Received" };
 
 // Each job vs its target: 0% to 150%, lowest first.
 const BULLET_MAX = 1.5;
@@ -931,7 +938,7 @@ function showBulletTip(row) {
   if (!job) return;
   tip.textContent = "";
   tip.append(make("span", "bullet-tip-name", job.name),
-    make("span", "bullet-tip-line", "Offer " + calc.formatPrice(job.offer) + " · " + calc.formatHours(job.hours)),
+    make("span", "bullet-tip-line", TIP_AMOUNT[job.stage] + " " + calc.formatPrice(job.offer) + " · " + calc.formatHours(job.hours)),
     make("span", "bullet-tip-line", calc.formatHours(tenths(job.unpaidHours)) + " unpaid"));
   const track = row.querySelector(".bullet-track");
   const left = track.offsetLeft + track.offsetWidth / BULLET_MAX + 12;
