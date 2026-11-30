@@ -84,6 +84,7 @@ function renderStageView() {
   show(byId("hero-panel"), !projectMode);
   show(byId("project-hero"), projectMode);
   show(byId("project-body"), projectMode);
+  syncQuoteTools();
   if (!timeline) return;
   renderStageBar(timeline);
   if (projectMode) {

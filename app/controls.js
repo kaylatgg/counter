@@ -92,13 +92,33 @@ function showResultState(state) {
   show(byId("empty-state"), state === "no-hours");
   show(byId("error-state"), state === "errors");
   // The price and reply are made from the result, so without one they hide
-  // instead of showing old numbers.
-  show(document.querySelector(".results-pair"), state === "result");
+  // instead of showing old numbers. Once the price is agreed they hide too.
+  show(document.querySelector(".results-pair"), state === "result" && !quoteToolsAgreed());
+  if (state !== "result" || quoteToolsAgreed()) show(byId("gap-section"), false);
   if (state !== "result") {
     show(byId("offer-chart"), false);
     show(byId("quote-result"), false);
-    show(byId("gap-section"), false);
     show(byId("budget-sentence"), false);
+  }
+}
+
+// A Working or Paid project has an agreed price, so the quote tools (Ways to
+// close the gap, Your price, Your reply) hide. Quoted projects and the draft keep them.
+function quoteToolsAgreed() {
+  const timeline = currentTimeline();
+  return Boolean(timeline) && timeline.stage !== "quoted";
+}
+
+// After a stage change that didn't change the numbers: hide the quote tools,
+// or bring them back after moving back to Quoted.
+function syncQuoteTools() {
+  const pair = document.querySelector(".results-pair");
+  if (quoteToolsAgreed()) {
+    show(pair, false);
+    show(byId("gap-section"), false);
+  } else if (pair.hidden && lastResult && !byId("result-summary").hidden) {
+    show(pair, true);
+    renderGapOptions(lastResult, lastValues);
   }
 }
 

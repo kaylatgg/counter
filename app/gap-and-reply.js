@@ -66,8 +66,8 @@ function scopeWords(count, rounds) {
 function renderGapOptions(r, values) {
   const section = byId("gap-section");
   const options = gapList;
-  show(section, options.length > 0);
-  if (!options.length) return;
+  show(section, options.length > 0 && !quoteToolsAgreed());
+  if (section.hidden) return;
   byId("gap-title").textContent = "Ways to close the " + calc.formatPrice(r.offer.gap) + " gap";
   const job = calc.JOBS[currentJob()];
   const fullHours = r.hours.total;
