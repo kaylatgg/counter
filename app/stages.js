@@ -93,12 +93,23 @@ function renderStageView() {
   }
 }
 
+// Set by applyStage just before it saves, so the white thumb slides only
+// when the stage changes on the page, never on open, reload, or Back.
+let slideStage = false;
+const STAGE_INDEX = { quoted: 0, working: 1, paid: 2 };
+
 function renderStageBar(timeline) {
   const stage = timeline.stage;
-  byId("stage-steps").querySelectorAll("li").forEach(function (item) {
+  const steps = byId("stage-steps");
+  steps.querySelectorAll("li").forEach(function (item) {
     if (item.dataset.stage === stage) item.setAttribute("aria-current", "step");
     else item.removeAttribute("aria-current");
   });
+  if (slideStage) {
+    slideStage = false;
+    slideStageThumb(steps);
+  }
+  steps.style.setProperty("--stage-index", STAGE_INDEX[stage]);
 
   // Read only (a newer version saved the projects): nothing can change stage.
   const forward = byId("stage-forward");
@@ -122,6 +133,21 @@ function renderStageBar(timeline) {
 
   show(back, stage !== "quoted" && !projectsReadOnly);
   back.textContent = stage === "paid" ? "Move back to Working" : "Move back to Quoted";
+}
+
+// Turns the thumb's transition on for one slide. It goes off when the slide
+// ends, or after 400ms if it never runs (reduced motion, or no move).
+function slideStageThumb(steps) {
+  const thumb = steps.querySelector(".stage-thumb");
+  steps.classList.add("stage-steps-animate");
+  let timer = null;
+  function done() {
+    clearTimeout(timer);
+    thumb.removeEventListener("transitionend", done);
+    steps.classList.remove("stage-steps-animate");
+  }
+  thumb.addEventListener("transitionend", done);
+  timer = setTimeout(done, 400);
 }
 
 function renderProjectHero(project, timeline) {
@@ -312,7 +338,10 @@ function applyStage(project, message) {
   const saved = Object.assign({}, project, { edited: now.toISOString() });
   projectList = projectList.map(function (item) { return item.id === saved.id ? saved : item; });
   closePanels();
+  slideStage = true;
   persist();
+  // persist redraws the stage bar, which uses the flag; never let it linger.
+  slideStage = false;
   // The hero that's showing now may never have been measured.
   relayoutCharts();
   const target = heroFocusTarget();

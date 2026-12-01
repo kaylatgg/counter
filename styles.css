@@ -5378,6 +5378,8 @@ textarea {
 /* Three equal segments on a warm track. The current one is raised, with a
    coral dot. #E3DFD7 is the track from the approved design. */
 .stage-steps {
+  --stage-index: 0;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   width: min(100%, 420px);
@@ -5388,7 +5390,27 @@ textarea {
   list-style: none;
 }
 
+/* The raised white segment, behind the current stage. It sits by
+   --stage-index (set in renderStageBar) and slides only when the stage
+   changes on the page (.stage-steps-animate, app/stages.js). */
+.stage-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  background: var(--paper);
+  transform: translateX(calc(var(--stage-index) * 100%));
+}
+
+.stage-steps-animate .stage-thumb {
+  transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
 .stage-steps li {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5401,7 +5423,6 @@ textarea {
 }
 
 .stage-steps li[aria-current="step"] {
-  background: var(--paper);
   font-weight: 500;
   color: var(--ink);
 }
