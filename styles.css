@@ -5390,10 +5390,12 @@ textarea {
   list-style: none;
 }
 
-/* The raised white segment, behind the current stage. It sits by
-   --stage-index (set in renderStageBar) and slides only when the stage
-   changes on the page (.stage-steps-animate, app/stages.js). */
-.stage-thumb {
+/* The raised white segment, behind the current stage: a pseudo-element, so
+   the list holds only its three items. It sits by --stage-index (set in
+   renderStageBar) and slides only when the stage changes on the page
+   (.stage-steps-animate, app/stages.js). */
+.stage-steps::before {
+  content: "";
   position: absolute;
   top: 4px;
   bottom: 4px;
@@ -5404,7 +5406,7 @@ textarea {
   transform: translateX(calc(var(--stage-index) * 100%));
 }
 
-.stage-steps-animate .stage-thumb {
+.stage-steps-animate::before {
   transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 

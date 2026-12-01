@@ -135,18 +135,22 @@ function renderStageBar(timeline) {
   back.textContent = stage === "paid" ? "Move back to Working" : "Move back to Quoted";
 }
 
-// Turns the thumb's transition on for one slide. It goes off when the slide
-// ends, or after 400ms if it never runs (reduced motion, or no move).
+// Turns the thumb's transition on for one slide. The thumb is
+// #stage-steps::before, so its transitionend fires on #stage-steps. It goes
+// off when the slide ends, or after 400ms if it never runs (reduced motion,
+// or no move).
 function slideStageThumb(steps) {
-  const thumb = steps.querySelector(".stage-thumb");
   steps.classList.add("stage-steps-animate");
   let timer = null;
   function done() {
     clearTimeout(timer);
-    thumb.removeEventListener("transitionend", done);
+    steps.removeEventListener("transitionend", ended);
     steps.classList.remove("stage-steps-animate");
   }
-  thumb.addEventListener("transitionend", done);
+  function ended(event) {
+    if (event.target === steps && event.propertyName === "transform") done();
+  }
+  steps.addEventListener("transitionend", ended);
   timer = setTimeout(done, 400);
 }
 
