@@ -1,6 +1,8 @@
 // Project stages on the result screen: the stage bar, They said yes, Mark as
 // paid, Move back, the project hero, reload, the draft, read-only mode, and
-// Escape and focus for each dialog. axe on each dialog and each stage.
+// Escape and focus for each dialog. axe on each dialog and each stage. The
+// stage pill's thumb slides on a stage change, never on open or reload, and
+// never with reduced motion.
 import { forEachConfig, fresh, note, tap, closeAll, report, sideways, badText, axe, seedProjects, savedProjects, BASE } from "./lib.mjs";
 
 const WORKING = { stage: "working", quotedAt: "2026-11-20T10:00:00.000Z", workingAt: "2026-11-21T10:00:00.000Z", paidAt: null,
@@ -229,5 +231,92 @@ await forEachConfig(async (ctx) => {
   const after = await p.evaluate(() => ({ focus: document.activeElement.id, amount: document.getElementById("project-hero-amount").textContent, stats: document.getElementById("metrics").classList.contains("armed") }));
   if (after.focus !== "project-hero-label" || after.amount !== "25.00") note(ctx, "reveal", JSON.stringify(after), "high");
 }, { widths: [390, 1440], opts: { motion: true } });
+
+// The stage pill: the white thumb slides to the new stage only when the stage
+// changes on the page, never on open, and never with reduced motion.
+const PAID = Object.assign({}, WORKING, { stage: "paid", paidAt: "2026-11-23T10:00:00.000Z", receivedCents: 31000, actualHours: 13 });
+// The thumb is #stage-steps::before: where it is (from its computed size and
+// transform) against the current stage's segment, and whether it's sliding.
+const THUMB = () => {
+  const steps = document.getElementById("stage-steps");
+  return {
+    slides: () => document.getAnimations().filter((a) => a.effect && a.effect.target === steps && a.effect.pseudoElement === "::before").length,
+    animate: () => steps.classList.contains("stage-steps-animate"),
+    off: () => {
+      const style = getComputedStyle(steps, "::before");
+      const x = new DOMMatrix(style.transform).m41;
+      const box = steps.getBoundingClientRect();
+      const left = box.left + parseFloat(style.left) + x;
+      const top = box.top + parseFloat(style.top);
+      const current = steps.querySelector("li[aria-current=step]").getBoundingClientRect();
+      return Math.round(Math.max(Math.abs(left - current.left), Math.abs(parseFloat(style.width) - current.width), Math.abs(top - current.top), Math.abs(parseFloat(style.height) - current.height)));
+    },
+  };
+};
+const thumb = (p) => p.evaluate((src) => {
+  const t = (0, eval)("(" + src + ")")();
+  return { off: t.off(), sliding: t.slides(), animate: t.animate(), stage: document.querySelector("#stage-steps li[aria-current=step]").dataset.stage };
+}, THUMB.toString());
+// Clicks a button that changes the stage, then what the thumb does in the same frame.
+const clickStage = (p, selector) => p.evaluate(({ src, selector }) => {
+  document.querySelector(selector).click();
+  const t = (0, eval)("(" + src + ")")();
+  return { sliding: t.slides(), animate: t.animate() };
+}, { src: THUMB.toString(), selector });
+// "They said yes" at $270, then what the thumb does in the same frame.
+const sayYes = async (ctx) => {
+  const p = ctx.page;
+  await tap(ctx, "#stage-forward"); await p.waitForTimeout(150);
+  await p.fill("#agreed-price", "270");
+  return clickStage(p, "#working-form button[type=submit]");
+};
+const seedStages = (p) => p.evaluate((timelines) => [
+  projectStore.createProject("Quoted menu", projectStore.exampleDraft("menu"), "q1", new Date("2026-11-20T10:00:00Z")),
+  Object.assign(projectStore.createProject("Paid menu", projectStore.exampleDraft("menu"), "p1", new Date("2026-11-19T10:00:00Z")), { timeline: timelines.paid }),
+], { paid: PAID });
+
+await forEachConfig(async (ctx) => {
+  const p = ctx.page;
+  await fresh(ctx);
+  await seedProjects(p, await seedStages(p));
+  // Opening a Paid project: the thumb is in place, nothing slides.
+  await p.goto("about:blank"); await p.goto(BASE + "#p/p1/result"); await p.waitForTimeout(100);
+  let t = await thumb(p);
+  if (t.off > 1 || t.sliding || t.animate) note(ctx, "slide, open Paid", JSON.stringify(t), "high");
+  // Opening a Quoted one, then They said yes: it slides, and ends on Working.
+  await p.goto("about:blank"); await p.goto(BASE + "#p/q1/result"); await p.waitForTimeout(400);
+  t = await thumb(p);
+  if (t.off > 1 || t.sliding || t.animate) note(ctx, "slide, open Quoted", JSON.stringify(t), "high");
+  const during = await sayYes(ctx);
+  if (during.sliding !== 1 || !during.animate) note(ctx, "slide, They said yes", "no slide: " + JSON.stringify(during), "high");
+  await p.waitForTimeout(500);
+  t = await thumb(p);
+  if (t.stage !== "working" || t.off > 1 || t.sliding || t.animate) note(ctx, "slide, after They said yes", JSON.stringify(t), "high");
+  // A reload puts it in place without a slide.
+  await p.reload(); await p.waitForTimeout(100);
+  t = await thumb(p);
+  if (t.off > 1 || t.sliding || t.animate) note(ctx, "slide, reload", JSON.stringify(t), "high");
+  // Move back to Working from Paid: it slides back and ends on Working.
+  await p.goto("about:blank"); await p.goto(BASE + "#p/p1/result"); await p.waitForTimeout(400);
+  await tap(ctx, "#stage-back"); await p.waitForTimeout(150);
+  const back = await clickStage(p, "#back-yes");
+  if (back.sliding !== 1 || !back.animate) note(ctx, "slide, Move back to Working", "no slide: " + JSON.stringify(back), "high");
+  await p.waitForTimeout(500);
+  t = await thumb(p);
+  if (t.stage !== "working" || t.off > 1 || t.sliding || t.animate) note(ctx, "slide, after Move back to Working", JSON.stringify(t), "high");
+}, { widths: [390, 1440], opts: { motion: true } });
+
+// Reduced motion: the stage changes with no transition, the thumb just in place.
+await forEachConfig(async (ctx) => {
+  const p = ctx.page;
+  await fresh(ctx);
+  await seedProjects(p, await seedStages(p));
+  await p.goto("about:blank"); await p.goto(BASE + "#p/q1/result"); await p.waitForTimeout(150);
+  const during = await sayYes(ctx);
+  if (during.sliding) note(ctx, "reduced motion, They said yes", "transition ran: " + JSON.stringify(during), "high");
+  await p.waitForTimeout(500);
+  const t = await thumb(p);
+  if (t.off > 1 || t.sliding || t.animate) note(ctx, "reduced motion, after They said yes", JSON.stringify(t), "high");
+}, { widths: [390, 1440] });
 
 report("stages"); await closeAll();
