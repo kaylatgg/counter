@@ -235,27 +235,40 @@ await forEachConfig(async (ctx) => {
 // The stage pill: the white thumb slides to the new stage only when the stage
 // changes on the page, never on open, and never with reduced motion.
 const PAID = Object.assign({}, WORKING, { stage: "paid", paidAt: "2026-11-23T10:00:00.000Z", receivedCents: 31000, actualHours: 13 });
-const thumb = (p) => p.evaluate(() => {
+// The thumb is #stage-steps::before: where it is (from its computed size and
+// transform) against the current stage's segment, and whether it's sliding.
+const THUMB = () => {
   const steps = document.getElementById("stage-steps");
-  const t = steps.querySelector(".stage-thumb").getBoundingClientRect();
-  const current = steps.querySelector("li[aria-current=step]").getBoundingClientRect();
   return {
-    // How far the thumb is from the current stage's segment, in px.
-    off: Math.round(Math.max(Math.abs(t.left - current.left), Math.abs(t.width - current.width), Math.abs(t.top - current.top), Math.abs(t.height - current.height))),
-    sliding: steps.querySelector(".stage-thumb").getAnimations().length,
-    animate: steps.classList.contains("stage-steps-animate"),
+    slides: () => document.getAnimations().filter((a) => a.effect && a.effect.target === steps && a.effect.pseudoElement === "::before").length,
+    animate: () => steps.classList.contains("stage-steps-animate"),
+    off: () => {
+      const style = getComputedStyle(steps, "::before");
+      const x = new DOMMatrix(style.transform).m41;
+      const box = steps.getBoundingClientRect();
+      const left = box.left + parseFloat(style.left) + x;
+      const top = box.top + parseFloat(style.top);
+      const current = steps.querySelector("li[aria-current=step]").getBoundingClientRect();
+      return Math.round(Math.max(Math.abs(left - current.left), Math.abs(parseFloat(style.width) - current.width), Math.abs(top - current.top), Math.abs(parseFloat(style.height) - current.height)));
+    },
   };
-});
+};
+const thumb = (p) => p.evaluate((src) => {
+  const t = (0, eval)("(" + src + ")")();
+  return { off: t.off(), sliding: t.slides(), animate: t.animate(), stage: document.querySelector("#stage-steps li[aria-current=step]").dataset.stage };
+}, THUMB.toString());
+// Clicks a button that changes the stage, then what the thumb does in the same frame.
+const clickStage = (p, selector) => p.evaluate(({ src, selector }) => {
+  document.querySelector(selector).click();
+  const t = (0, eval)("(" + src + ")")();
+  return { sliding: t.slides(), animate: t.animate() };
+}, { src: THUMB.toString(), selector });
 // "They said yes" at $270, then what the thumb does in the same frame.
 const sayYes = async (ctx) => {
   const p = ctx.page;
   await tap(ctx, "#stage-forward"); await p.waitForTimeout(150);
   await p.fill("#agreed-price", "270");
-  return p.evaluate(() => {
-    document.querySelector("#working-form button[type=submit]").click();
-    const steps = document.getElementById("stage-steps");
-    return { sliding: steps.querySelector(".stage-thumb").getAnimations().length, animate: steps.classList.contains("stage-steps-animate") };
-  });
+  return clickStage(p, "#working-form button[type=submit]");
 };
 const seedStages = (p) => p.evaluate((timelines) => [
   projectStore.createProject("Quoted menu", projectStore.exampleDraft("menu"), "q1", new Date("2026-11-20T10:00:00Z")),
@@ -278,12 +291,19 @@ await forEachConfig(async (ctx) => {
   if (during.sliding !== 1 || !during.animate) note(ctx, "slide, They said yes", "no slide: " + JSON.stringify(during), "high");
   await p.waitForTimeout(500);
   t = await thumb(p);
-  const stage = await p.evaluate(() => document.querySelector("#stage-steps li[aria-current=step]").dataset.stage);
-  if (stage !== "working" || t.off > 1 || t.sliding || t.animate) note(ctx, "slide, after They said yes", stage + " " + JSON.stringify(t), "high");
+  if (t.stage !== "working" || t.off > 1 || t.sliding || t.animate) note(ctx, "slide, after They said yes", JSON.stringify(t), "high");
   // A reload puts it in place without a slide.
   await p.reload(); await p.waitForTimeout(100);
   t = await thumb(p);
   if (t.off > 1 || t.sliding || t.animate) note(ctx, "slide, reload", JSON.stringify(t), "high");
+  // Move back to Working from Paid: it slides back and ends on Working.
+  await p.goto("about:blank"); await p.goto(BASE + "#p/p1/result"); await p.waitForTimeout(400);
+  await tap(ctx, "#stage-back"); await p.waitForTimeout(150);
+  const back = await clickStage(p, "#back-yes");
+  if (back.sliding !== 1 || !back.animate) note(ctx, "slide, Move back to Working", "no slide: " + JSON.stringify(back), "high");
+  await p.waitForTimeout(500);
+  t = await thumb(p);
+  if (t.stage !== "working" || t.off > 1 || t.sliding || t.animate) note(ctx, "slide, after Move back to Working", JSON.stringify(t), "high");
 }, { widths: [390, 1440], opts: { motion: true } });
 
 // Reduced motion: the stage changes with no transition, the thumb just in place.
