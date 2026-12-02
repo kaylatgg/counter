@@ -1,8 +1,10 @@
 // Download a backup and restore it: the Backup row, the empty screen, the
-// restore dialog in each state, read-only mode, and the reminder.
+// restore dialog in each state, read-only mode, and the reminder. Also
+// "Download spreadsheet (CSV)": its file, that it isn't a backup, and the
+// three buttons at 320px.
 import fs from "fs";
 import path from "path";
-import { forEachConfig, fresh, note, tap, closeAll, report, axe, flushErrors, OUT, BASE, seedProjects, savedProjects } from "./lib.mjs";
+import { forEachConfig, fresh, note, tap, closeAll, report, axe, flushErrors, sideways, OUT, BASE, seedProjects, savedProjects } from "./lib.mjs";
 
 const NEWER = "These projects were saved by a newer version of Counter. Reload the page to keep editing.";
 const noteInk = (p) => p.evaluate(() => {
@@ -27,6 +29,7 @@ const state = (p) => p.evaluate(() => {
     note: document.getElementById("storage-note").textContent,
     rows: document.querySelectorAll("#project-groups tbody tr").length,
     rowActions: visible("backup-actions"),
+    csv: visible("csv-download"),
     emptyRestore: visible("backup-restore-empty"),
     announcer: document.getElementById("announcer").textContent,
   };
@@ -56,8 +59,27 @@ await forEachConfig(async (ctx) => {
   await seedProjects(p, list);
   await p.goto("about:blank"); await p.goto(BASE + "#projects"); await p.waitForTimeout(300);
   let s = await state(p);
-  if (s.note !== "Projects save in this browser on this device." || !s.rowActions || s.emptyRestore) note(ctx, "backup row, 3 projects", JSON.stringify(s), "high");
+  if (s.note !== "Projects save in this browser on this device." || !s.rowActions || !s.csv || s.emptyRestore) note(ctx, "backup row, 3 projects", JSON.stringify(s), "high");
   await axe(ctx, "projects with the backup row");
+
+  // Download spreadsheet (CSV): the file name, the header row after the byte
+  // order mark, and no backup date recorded.
+  const csvHeader = "Name,Job,Stage,Quoted on,Working since,Paid on,Target rate ($/hr),Expenses ($),Estimate ($),Offer ($),Agreed ($),Charged extra ($),Received ($),Planned hours,Free request hours,Charged request hours,Real hours,Rate after expenses ($/hr)";
+  const downloadCsv = async (where) => {
+    const csvDownload = p.waitForEvent("download", { timeout: 5000 });
+    await tap(ctx, "#csv-download");
+    const c = await csvDownload.catch(() => null);
+    if (!c) { note(ctx, where, "no download", "high"); return null; }
+    if (!/^counter-projects-\d{4}-\d{2}-\d{2}\.csv$/.test(c.suggestedFilename())) note(ctx, where, "filename " + c.suggestedFilename(), "high");
+    const text = fs.readFileSync(await c.path(), "utf8");
+    if (text.charAt(0) !== "\uFEFF" || text.slice(1).split("\r\n")[0] !== csvHeader) note(ctx, where, "first line " + JSON.stringify(text.slice(0, 60)), "high");
+    if (text.split("\r\n").length !== 5) note(ctx, where, "lines: " + text.split("\r\n").length, "high");
+    await p.waitForTimeout(150);
+    if ((await state(p)).announcer !== "Spreadsheet downloaded") note(ctx, where, "announced " + (await state(p)).announcer, "medium");
+    return text;
+  };
+  await downloadCsv("spreadsheet");
+  if ((await p.evaluate(() => localStorage.getItem("counter.v2.backup"))) !== null) note(ctx, "spreadsheet", "recorded a backup date", "high");
 
   // Download.
   const download = p.waitForEvent("download", { timeout: 5000 });
@@ -73,11 +95,15 @@ await forEachConfig(async (ctx) => {
   if (!recorded || !/"at":"\d{4}-/.test(recorded)) note(ctx, "download records the date", String(recorded), "high");
   await p.waitForTimeout(150);
   if ((await state(p)).announcer !== "Backup downloaded") note(ctx, "download announcement", (await state(p)).announcer, "medium");
+  // A spreadsheet after a backup leaves the backup date as it was.
+  await p.waitForTimeout(20);
+  await downloadCsv("spreadsheet after a backup");
+  if ((await p.evaluate(() => localStorage.getItem("counter.v2.backup"))) !== recorded) note(ctx, "spreadsheet after a backup", "changed counter.v2.backup", "high");
 
   // A new laptop: nothing saved. The empty screen offers Restore.
   await fresh(ctx, "#projects");
   s = await state(p);
-  if (!s.emptyRestore || s.rowActions) note(ctx, "empty screen", JSON.stringify(s), "high");
+  if (!s.emptyRestore || s.rowActions || s.csv) note(ctx, "empty screen", JSON.stringify(s), "high");
   await axe(ctx, "empty projects screen");
 
   // Cancel changes nothing, and focus goes back to the button.
@@ -183,4 +209,21 @@ await forEachConfig(async (ctx) => {
   await download.catch(() => null); await p.waitForTimeout(150);
   if ((await state(p)).note !== "Projects save in this browser on this device." || await noteInk(p)) note(ctx, "reminder after download", (await state(p)).note, "high");
 }, { widths: [390, 1440] });
+// 320px: the three buttons wrap, nothing scrolls sideways, each at least 44px tall.
+await forEachConfig(async (ctx) => {
+  const p = ctx.page;
+  await fresh(ctx);
+  await seedProjects(p, await p.evaluate(() => [projectStore.createProject("Luigi's menu", projectStore.exampleDraft("menu"), "b1", new Date(2026, 9, 11, 15, 42))]));
+  await p.goto("about:blank"); await p.goto(BASE + "#projects"); await p.waitForTimeout(300);
+  await sideways(ctx, "backup row, 320");
+  const sizes = await p.evaluate(() => ["backup-download", "backup-restore", "csv-download"].map((id) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return { id, height: Math.round(r.height), right: Math.round(r.right) };
+  }));
+  for (const b of sizes) {
+    if (b.height < 44) note(ctx, "backup row, 320", b.id + " is " + b.height + "px tall", "high");
+    if (b.right > 320) note(ctx, "backup row, 320", b.id + " ends at " + b.right + "px", "high");
+  }
+}, { widths: [320] });
+
 report("backup"); await closeAll();
