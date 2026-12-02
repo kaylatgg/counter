@@ -226,6 +226,7 @@ byId("remove-request-cancel").addEventListener("click", dismissDialog);
   byId(id).addEventListener("blur", groupOnLeave);
 });
 byId("backup-download").addEventListener("click", downloadBackup);
+byId("csv-download").addEventListener("click", downloadSpreadsheet);
 byId("backup-restore").addEventListener("click", startRestore);
 byId("backup-restore-empty").addEventListener("click", startRestore);
 byId("backup-file").addEventListener("change", onBackupFile);

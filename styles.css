@@ -2022,7 +2022,7 @@ legend {
   }
 }
 
-/* Backup: the note on the left, Download and Restore on the right. On a
+/* Backup: the note on the left, Download, Restore, and the spreadsheet on the right. On a
    narrow screen the buttons wrap under the note. */
 .backup-row {
   display: flex;
