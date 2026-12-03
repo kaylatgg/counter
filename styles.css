@@ -5375,6 +5375,86 @@ textarea {
   color: var(--ink);
 }
 
+/* The note after "They said yes" and "Mark as paid" (docs/DECISIONS.md 63):
+   calm, like a bank confirming a payment. It fades in once, right after the
+   stage changes; reduced motion turns the fade off with everything else. */
+.stage-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 640px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.stage-note[hidden] {
+  display: none;
+}
+
+.stage-note.fade-in {
+  animation: stage-note-in 200ms cubic-bezier(.2, .7, .2, 1);
+}
+
+@keyframes stage-note-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.stage-note-mark {
+  flex: none;
+  display: block;
+}
+
+/* Yes: a coral dot with a soft halo. */
+.stage-note-mark.yes {
+  width: 12px;
+  height: 12px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 5px var(--select);
+}
+
+/* Paid: a check, charcoal at or above the target, gray under it. */
+.stage-note-mark svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stage-note-mark.under svg {
+  stroke: var(--ink-3);
+}
+
+.stage-note-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.stage-note-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+@media (max-width: 759px) {
+  .stage-note {
+    max-width: none;
+  }
+}
+
 /* Three equal segments on a warm track. The current one is raised, with a
    coral dot. #E3DFD7 is the track from the approved design. */
 .stage-steps {

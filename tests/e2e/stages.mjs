@@ -95,7 +95,7 @@ await forEachConfig(async (ctx) => {
     stats: ["Agreed price $270", "Hours planned 11.5hrs", "Planned rate $21.74/hr"], rows: ["Planned $21.74/hr"],
     tools: [false, false],
   };
-  check(ctx, "working", await state(p), Object.assign({ open: [], focus: "project-hero-label", announced: "Moved to Working" }, working));
+  check(ctx, "working", await state(p), Object.assign({ open: [], focus: "project-hero-label", announced: "You got the job. $270 agreed. When the client asks for more, press Client asked for more." }, working));
   let saved = (await savedProjects(p))[0];
   if (!saved.timeline || saved.timeline.agreedCents !== 27000 || saved.timeline.plannedHours !== 11.5) note(ctx, "working saved", JSON.stringify(saved.timeline), "high");
   await axe(ctx, "working");
@@ -140,7 +140,7 @@ await forEachConfig(async (ctx) => {
     label: "This project really paid, after expenses", amount: "22.31", job: "Menu · paid " + today,
     sentence: "13 hrs for $310. You planned $21.74 an hour.",
     stats: ["Received $310", "Real hours 13hrs", "Planned rate $21.74/hr"], rows: ["Planned $21.74/hr", "Real $22.31/hr"],
-    focus: "project-hero-label", announced: "Marked as paid", tools: [false, false],
+    focus: "project-hero-label", announced: "Paid. That's one more job done. $310 for 13 hrs is $22.31/hr, $2.69 under your target. Every paid job helps you price the next one.", tools: [false, false],
   });
   await axe(ctx, "paid");
   await sideways(ctx, "paid"); await badText(ctx, "paid");
@@ -318,5 +318,133 @@ await forEachConfig(async (ctx) => {
   const t = await thumb(p);
   if (t.off > 1 || t.sliding || t.animate) note(ctx, "reduced motion, after They said yes", JSON.stringify(t), "high");
 }, { widths: [390, 1440] });
+
+// The note after "They said yes" and "Mark as paid" (decision 63): the exact
+// words, announced once with the same sentence, and gone after Move back,
+// opening another project and coming back, or a reload. Never a fade with
+// reduced motion. The menu example: $20 expenses, a $25 target.
+const note_ = (p) => p.evaluate(() => {
+  const e = document.getElementById("stage-note");
+  const style = getComputedStyle(e);
+  const mark = document.getElementById("stage-note-mark");
+  return {
+    shown: !e.hidden && !e.closest("[hidden]"),
+    title: document.getElementById("stage-note-title").textContent,
+    text: document.getElementById("stage-note-text").textContent,
+    mark: mark.dataset.mark || null,
+    check: Boolean(mark.querySelector("svg path")),
+    announced: document.getElementById("announcer").textContent.trim(),
+    motion: [style.animationName, style.transitionDuration],
+    fading: document.getAnimations().filter((a) => a.effect && a.effect.target === e).length,
+  };
+});
+const markPaid = async (ctx, amount, hours) => {
+  const p = ctx.page;
+  await tap(ctx, "#stage-forward"); await p.waitForTimeout(150);
+  await p.fill("#paid-amount", amount);
+  await p.fill("#paid-hours", hours);
+  await tap(ctx, "#paid-form button[type=submit]"); await p.waitForTimeout(300);
+};
+const moveBack = async (ctx) => {
+  await tap(ctx, "#stage-back"); await ctx.page.waitForTimeout(150);
+  await tap(ctx, "#back-yes"); await ctx.page.waitForTimeout(300);
+};
+const expectNote = (ctx, where, got, want) => {
+  for (const [key, value] of Object.entries(want)) {
+    if (JSON.stringify(got[key]) !== JSON.stringify(value)) note(ctx, where, `${key}: ${JSON.stringify(got[key])}, expected ${JSON.stringify(value)}`, "high");
+  }
+};
+
+await forEachConfig(async (ctx) => {
+  const p = ctx.page;
+  await fresh(ctx);
+  await seedProjects(p, await p.evaluate(() => [
+    projectStore.createProject("Quoted menu", projectStore.exampleDraft("menu"), "q1", new Date("2026-11-20T10:00:00Z")),
+    projectStore.createProject("Logo", projectStore.exampleDraft("logo"), "q2", new Date("2026-11-20T10:00:00Z")),
+  ]));
+  await p.goto("about:blank"); await p.goto(BASE + "#p/q1/result"); await p.waitForTimeout(400);
+  expectNote(ctx, "note, quoted", await note_(p), { shown: false });
+
+  // They said yes at $270.
+  await tap(ctx, "#stage-forward"); await p.waitForTimeout(150);
+  await p.fill("#agreed-price", "270");
+  await tap(ctx, "#working-form button[type=submit]"); await p.waitForTimeout(300);
+  const yesText = "$270 agreed. When the client asks for more, press Client asked for more.";
+  let n = await note_(p);
+  expectNote(ctx, "note, yes", n, { shown: true, title: "You got the job.", text: yesText, mark: "yes", check: false,
+    announced: "You got the job. " + yesText, motion: ["none", "0s"], fading: 0 });
+  await axe(ctx, "note, yes");
+  await sideways(ctx, "note, yes");
+
+  // A client request doesn't clear it.
+  await tap(ctx, "#stage-request"); await p.waitForTimeout(200);
+  await p.fill("#request-text", "Darker background");
+  await p.click("#request-bars input[value=free]");
+  await tap(ctx, "#request-add"); await p.waitForTimeout(300);
+  expectNote(ctx, "note, after a request", await note_(p), { shown: true, title: "You got the job." });
+
+  // Mark as paid at $800 for 31 hrs: ($800 - $20) / 31 = $25.16, above the target.
+  await markPaid(ctx, "800", "31");
+  n = await note_(p);
+  const aboveText = "$800 for 31 hrs is $25.16/hr, above your $25 target.";
+  expectNote(ctx, "note, paid above", n, { shown: true, title: "Paid. Nice work.", text: aboveText, mark: "paid", check: true,
+    announced: "Paid. Nice work. " + aboveText, motion: ["none", "0s"] });
+  await axe(ctx, "note, paid above");
+  await sideways(ctx, "note, paid above");
+
+  // Move back to Working hides it, and nothing new shows.
+  await moveBack(ctx);
+  expectNote(ctx, "note, moved back", await note_(p), { shown: false, announced: "Moved back to Working" });
+
+  // $310 for 13 hrs: $22.31, $2.69 under.
+  await markPaid(ctx, "310", "13");
+  const underText = "$310 for 13 hrs is $22.31/hr, $2.69 under your target. Every paid job helps you price the next one.";
+  expectNote(ctx, "note, paid under", await note_(p), { shown: true, title: "Paid. That's one more job done.", text: underText,
+    mark: "under", check: true, announced: "Paid. That's one more job done. " + underText });
+  await axe(ctx, "note, paid under");
+
+  // A reload hides it.
+  await p.reload(); await p.waitForTimeout(400);
+  expectNote(ctx, "note, reload", await note_(p), { shown: false });
+
+  // Exactly on target: ($270 - $20) / 10 = $25.00.
+  await moveBack(ctx);
+  await markPaid(ctx, "270", "10");
+  const onText = "$270 for 10 hrs is $25.00/hr, right at your $25 target.";
+  expectNote(ctx, "note, paid on target", await note_(p), { shown: true, title: "Paid. Nice work.", text: onText, mark: "paid" });
+
+  // Opening another project and coming back hides it.
+  await p.evaluate(() => go({ screen: "results", project: "q2" })); await p.waitForTimeout(300);
+  expectNote(ctx, "note, other project", await note_(p), { shown: false });
+  await p.evaluate(() => go({ screen: "results", project: "q1" })); await p.waitForTimeout(300);
+  expectNote(ctx, "note, back to the project", await note_(p), { shown: false });
+}, { widths: [390, 1440] });
+
+// With motion: the note fades in once, and showing it again doesn't replay the fade.
+await forEachConfig(async (ctx) => {
+  const p = ctx.page;
+  await fresh(ctx);
+  await seedProjects(p, await p.evaluate(() => [
+    projectStore.createProject("Quoted menu", projectStore.exampleDraft("menu"), "q1", new Date("2026-11-20T10:00:00Z")),
+  ]));
+  await p.goto("about:blank"); await p.goto(BASE + "#p/q1/result"); await p.waitForTimeout(400);
+  await tap(ctx, "#stage-forward"); await p.waitForTimeout(150);
+  await p.fill("#agreed-price", "270");
+  const during = await p.evaluate(() => {
+    document.querySelector("#working-form button[type=submit]").click();
+    const e = document.getElementById("stage-note");
+    return { shown: !e.hidden, name: getComputedStyle(e).animationName, fading: document.getAnimations().filter((a) => a.effect && a.effect.target === e).length };
+  });
+  if (!during.shown || during.name !== "stage-note-in" || during.fading !== 1) note(ctx, "note fade", JSON.stringify(during), "high");
+  await p.waitForTimeout(500);
+  // Edit details, then back to the result: the note is still there, with no second fade.
+  await p.evaluate(() => go({ screen: "inputs", project: "q1" })); await p.waitForTimeout(300);
+  await p.evaluate(() => go({ screen: "results", project: "q1" })); await p.waitForTimeout(1500);
+  const again = await p.evaluate(() => {
+    const e = document.getElementById("stage-note");
+    return { shown: !e.hidden && !e.closest("[hidden]"), fading: document.getAnimations().filter((a) => a.effect && a.effect.target === e).length, cls: e.className };
+  });
+  if (!again.shown || again.fading !== 0 || /fade-in/.test(again.cls)) note(ctx, "note, no second fade", JSON.stringify(again), "high");
+}, { widths: [1440], opts: { motion: true } });
 
 report("stages"); await closeAll();
