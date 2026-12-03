@@ -477,8 +477,29 @@ test("one project: all of the gap is its own", function () {
   assert.strictEqual(s.shortfall, 108);
   assert.strictEqual(s.biggestFix.step, -108);
   assert.strictEqual(s.gapShare, null);
+  // The only short job, so the screen says "All of it came from ...".
+  assert.strictEqual(s.shortCount, 1);
   assert.strictEqual(Math.round(s.withFixPercent * 100), 100);
   assert.strictEqual(s.firstCreated, s.lastCreated);
+});
+
+test("other jobs short too, but the biggest fix alone is more than the gap", function () {
+  // Menu -108, Short -30, Over +50: the gap is 88, so fixing Menu alone closes it.
+  const s = store.pricingSummary([
+    priced("Menu, Oct 11", 25, 11.5, 200, 20, 11),
+    priced("Short", 25, 10, 240, 20, 2),
+    priced("Over", 25, 10, 320, 20, 3),
+  ]);
+  assert.strictEqual(s.shortfall, 88);
+  assert.strictEqual(s.biggestFix.name, "Menu, Oct 11");
+  assert.strictEqual(s.gapShare, null);
+  // More than one short job, so the screen says "Fixing ... alone would close the whole gap."
+  assert.strictEqual(s.shortCount, 2);
+});
+
+test("every job at its target: no short jobs", function () {
+  const s = store.pricingSummary([priced("A", 25, 10, 270, 20, 1), priced("B", 25, 4, 100, 0, 2)]);
+  assert.strictEqual(s.shortCount, 0);
 });
 
 test("gains larger than the shortfall: over 100%, still a biggest fix, no share", function () {
@@ -507,26 +528,208 @@ test("ties keep the list's order; more than 6 jobs group the rest as Other jobs"
   assert.deepStrictEqual(s.other, { count: 3, step: -6 });
 });
 
+// Luigi's menu agreed: $270 for 10 hrs, $20 expenses, a $25 target, and
+// one free 1 hr request. Its calculation can say anything; only the timeline counts.
+const AGREED_TIMELINE = {
+  stage: "working", quotedAt: "2026-10-11T10:00:00.000Z", workingAt: "2026-10-13T10:00:00.000Z", paidAt: null,
+  agreedCents: 27000, plannedHours: 10, expensesCents: 2000, targetCents: 2500,
+  requests: [{ id: "r1", at: "2026-10-20T10:00:00.000Z", text: "Darker background", hours: 1, decision: "free", rateCents: 2500, chargeCents: 0 }],
+  receivedCents: null, actualHours: null,
+};
+function agreed(name, changes, day) {
+  return priced(name, 25, 11.5, 200, 20, day || 11, { timeline: Object.assign({}, AGREED_TIMELINE, changes) });
+}
+function paid(name, changes, day) {
+  return agreed(name, Object.assign({ stage: "paid", paidAt: "2026-10-30T10:00:00.000Z", receivedCents: 31000, actualHours: 13 }, changes), day);
+}
+
+test("a Working project counts its agreed price and every hour so far", function () {
+  const job = store.pricingSummary([agreed("Luigi's menu")]).jobs[0];
+  assert.strictEqual(job.stage, "working");
+  assert.strictEqual(job.hours, 11);
+  assert.strictEqual(job.offer, 270);
+  assert.strictEqual(job.expenses, 20);
+  assert.strictEqual(job.rate, 25);
+  assert.strictEqual(job.targetPay, 275);
+  assert.strictEqual(job.kept, 250);
+  assert.strictEqual(job.step, -25);
+  assert.ok(Math.abs(job.hourlyAfter - 22.73) < 0.005);
+  assert.ok(Math.abs(job.percent - 250 / 11 / 25) < 1e-9);
+  assert.strictEqual(job.metTarget, false);
+  assert.ok(Math.abs(job.unpaidHours - 1) < 1e-9);
+});
+
+test("charged requests add to a Working project's amount", function () {
+  const charged = { id: "r2", at: "2026-10-21T10:00:00.000Z", text: "Second language", hours: 2, decision: "charge", rateCents: 2500, chargeCents: 5000 };
+  const job = store.pricingSummary([agreed("Luigi's menu", { requests: AGREED_TIMELINE.requests.concat([charged]) })]).jobs[0];
+  assert.strictEqual(job.hours, 13);
+  assert.strictEqual(job.offer, 320);
+  assert.strictEqual(job.kept, 300);
+});
+
+test("a Paid project counts what was received and the real hours", function () {
+  const job = store.pricingSummary([paid("Luigi's menu")]).jobs[0];
+  assert.strictEqual(job.stage, "paid");
+  assert.strictEqual(job.hours, 13);
+  assert.strictEqual(job.offer, 310);
+  assert.strictEqual(job.targetPay, 325);
+  assert.strictEqual(job.kept, 290);
+  assert.strictEqual(job.step, -35);
+  assert.ok(Math.abs(job.hourlyAfter - 290 / 13) < 1e-9);
+  assert.ok(Math.abs(job.unpaidHours - 1.4) < 1e-9);
+});
+
+test("Paid unpaid hours: all when below expenses, none when covered", function () {
+  assert.strictEqual(store.pricingSummary([paid("Low", { receivedCents: 1500 })]).jobs[0].unpaidHours, 13);
+  assert.strictEqual(store.pricingSummary([paid("High", { receivedCents: 50000 })]).jobs[0].unpaidHours, 0);
+  // Exactly covered: $345 less $20 is 13 hrs at $25.
+  assert.strictEqual(store.pricingSummary([paid("Exact", { receivedCents: 34500 })]).jobs[0].unpaidHours, 0);
+});
+
+test("a Working project counts with no offer or errors in its calculation", function () {
+  const none = agreed("No offer");
+  none.inputs.offerStatus = "none";
+  const broken = agreed("Broken", {}, 12);
+  broken.inputs.rate = "abc";
+  const s = store.pricingSummary([none, broken]);
+  assert.strictEqual(s.counted, 2);
+  assert.deepStrictEqual(s.jobs.map(function (job) { return job.offer; }), [270, 270]);
+});
+
+test("a $0 target or a timeline that can't be read leaves the project out", function () {
+  const free = agreed("Zero target", { targetCents: 0 });
+  const unreadable = priced("Unreadable", 25, 11.5, 200, 20, 12, { timeline: { stage: "paid" } });
+  const s = store.pricingSummary([free, unreadable, priced("Menu", 25, 11.5, 200, 20, 13)]);
+  assert.strictEqual(s.counted, 1);
+  assert.strictEqual(s.total, 3);
+});
+
+test("the biggest fix is a short Quoted job, even when a Paid one is shorter", function () {
+  // Paid: -35. Quoted Menu: -108. Paid far short: received $20 for 13 hrs, -325.
+  const s = store.pricingSummary([paid("Far short", { receivedCents: 2000 }), priced("Menu, Oct 11", 25, 11.5, 200, 20, 11)]);
+  assert.strictEqual(s.biggestFix.name, "Menu, Oct 11");
+  assert.strictEqual(s.biggestFix.stage, "quoted");
+  assert.strictEqual(s.shortfall, 325 + 108);
+  assert.ok(Math.abs(s.gapShare - 108 / 433) < 1e-9);
+  assert.ok(Math.abs(s.withFixPercent - (s.kept + 108) / s.targetPay) < 1e-9);
+});
+
+test("short agreed jobs count as short too", function () {
+  // Paid -35 (can't be fixed), Menu -108, Over +100: the gap is 43.
+  const s = store.pricingSummary([paid("Paid", {}, 1), priced("Menu, Oct 11", 25, 11.5, 200, 20, 11), priced("Over", 25, 10, 370, 20, 3)]);
+  assert.strictEqual(s.shortfall, 43);
+  assert.strictEqual(s.biggestFix.name, "Menu, Oct 11");
+  assert.strictEqual(s.gapShare, null);
+  assert.strictEqual(s.shortCount, 2);
+});
+
+test("only short Working or Paid jobs: no biggest fix, but they still count", function () {
+  const s = store.pricingSummary([agreed("Working", {}, 1), paid("Paid", {}, 2)]);
+  assert.strictEqual(s.biggestFix, null);
+  assert.strictEqual(s.withFixPercent, null);
+  assert.strictEqual(s.gapShare, null);
+  assert.strictEqual(s.counted, 2);
+  assert.strictEqual(s.targetPay, 275 + 325);
+  assert.strictEqual(s.kept, 250 + 290);
+  assert.strictEqual(s.met, 0);
+  assert.deepStrictEqual(s.steps.map(function (job) { return job.step; }), [-35, -25]);
+  assert.deepStrictEqual(names(s.byPercent), ["Paid", "Working"]);
+});
+
+test("a Quoted job's numbers are the same as before", function () {
+  const job = store.pricingSummary([priced("Menu, Oct 11", 25, 11.5, 200, 20, 11)]).jobs[0];
+  assert.strictEqual(job.stage, "quoted");
+  assert.strictEqual(job.rate, 25);
+  assert.strictEqual(job.hours, 11.5);
+  assert.strictEqual(job.offer, 200);
+  assert.strictEqual(job.expenses, 20);
+  assert.strictEqual(job.targetPay, 288);
+  assert.strictEqual(job.kept, 180);
+  assert.strictEqual(job.step, -108);
+  assert.ok(Math.abs(job.hourlyAfter - 180 / 11.5) < 1e-9);
+  assert.ok(Math.abs(job.percent - 180 / 11.5 / 25) < 1e-9);
+  assert.strictEqual(job.metTarget, false);
+  assert.ok(Math.abs(job.unpaidHours - (11.5 - 180 / 25)) < 1e-9);
+});
+
 group("unpaidLine");
 
 test("a small share reads as 1 of every N hours, not rounded to tenths", function () {
   // 10.1 of 69.5 hours is 14.5%: about 1 in 7, which tenths would call 1 in 10.
-  assert.strictEqual(store.unpaidLine(10.1, 69.5), "Hours the offers did not cover. About 1 of every 7 hours.");
-  assert.strictEqual(store.unpaidLine(5, 25), "Hours the offers did not cover. About 1 of every 5 hours.");
-  assert.strictEqual(store.unpaidLine(25, 100), "Hours the offers did not cover. About 1 of every 4 hours.");
-  assert.strictEqual(store.unpaidLine(1, 20), "Hours the offers did not cover. About 1 of every 20 hours.");
-  assert.strictEqual(store.unpaidLine(1, 50), "Hours the offers did not cover. Less than 1 of every 20 hours.");
+  assert.strictEqual(store.unpaidLine(10.1, 69.5), "Hours the prices did not cover. About 1 of every 7 hours.");
+  assert.strictEqual(store.unpaidLine(5, 25), "Hours the prices did not cover. About 1 of every 5 hours.");
+  assert.strictEqual(store.unpaidLine(25, 100), "Hours the prices did not cover. About 1 of every 4 hours.");
+  assert.strictEqual(store.unpaidLine(1, 20), "Hours the prices did not cover. About 1 of every 20 hours.");
+  assert.strictEqual(store.unpaidLine(1, 50), "Hours the prices did not cover. Less than 1 of every 20 hours.");
 });
 
 test("a larger share reads as N of every 10 hours", function () {
-  assert.strictEqual(store.unpaidLine(28.4, 69.5), "Hours the offers did not cover. About 4 of every 10 hours.");
-  assert.strictEqual(store.unpaidLine(26, 100), "Hours the offers did not cover. About 3 of every 10 hours.");
-  assert.strictEqual(store.unpaidLine(96, 100), "Hours the offers did not cover. Almost every hour.");
+  assert.strictEqual(store.unpaidLine(28.4, 69.5), "Hours the prices did not cover. About 4 of every 10 hours.");
+  assert.strictEqual(store.unpaidLine(26, 100), "Hours the prices did not cover. About 3 of every 10 hours.");
+  assert.strictEqual(store.unpaidLine(96, 100), "Hours the prices did not cover. Almost every hour.");
 });
 
 test("none or all unpaid", function () {
   assert.strictEqual(store.unpaidLine(0, 40), "Every hour was covered.");
   assert.strictEqual(store.unpaidLine(40, 40), "None of your hours were covered.");
+});
+
+group("Project stages (the timeline)");
+
+const projectTimeline = require("./timeline.js");
+
+// Luigi's menu moved to Working: $270 agreed, 10 hrs planned, $20 expenses, $25 target.
+function working() {
+  const project = make("Luigi's menu", "menu", "a", MON);
+  return projectTimeline.markWorking(project,
+    { agreedCents: 27000, plannedHours: 10, expensesCents: 2000, targetCents: 2500 }, TUE).project;
+}
+
+test("a project with a valid timeline survives cleanProject unchanged", function () {
+  const project = working();
+  assert.deepStrictEqual(store.cleanProject(project), project);
+  const paid = projectTimeline.markPaid(project, { receivedCents: 31000, actualHours: 13 }, new Date(2026, 9, 30)).project;
+  assert.deepStrictEqual(store.cleanProject(paid), paid);
+  assert.deepStrictEqual(store.parseProjects(JSON.stringify([paid])), [paid]);
+});
+
+test("a project without a timeline stays exactly as before", function () {
+  const project = make("Luigi's menu", "menu", "a", MON);
+  const clean = store.cleanProject(project);
+  assert.deepStrictEqual(clean, project);
+  assert.strictEqual("timeline" in clean, false);
+});
+
+test("a bad timeline makes the whole project null, never silently dropped", function () {
+  const bad = [null, "working", {}, { stage: "working" }, Object.assign({}, working().timeline, { agreedCents: -1 }),
+    Object.assign({}, working().timeline, { stage: "paid" })];
+  bad.forEach(function (timeline) {
+    const project = Object.assign(working(), { timeline: timeline });
+    assert.strictEqual(store.cleanProject(project), null, JSON.stringify(timeline));
+    assert.deepStrictEqual(store.parseProjects(JSON.stringify([project])), [], JSON.stringify(timeline));
+  });
+});
+
+test("a duplicate has no timeline (it starts as Quoted); the original keeps its own", function () {
+  const list = store.duplicateProject([working()], "a", "c", TUE);
+  const copy = store.findProject(list, "c");
+  assert.strictEqual("timeline" in copy, false);
+  assert.strictEqual(projectTimeline.timelineOf(copy).stage, "quoted");
+  assert.strictEqual(store.findProject(list, "a").timeline.stage, "working");
+  assert.strictEqual(copy.name, "Luigi's menu copy");
+});
+
+test("updateProject with an autosave snapshot keeps the timeline", function () {
+  const project = working();
+  // What screens.js autosave passes: the calculation fields only.
+  const snap = store.exampleDraft("logo");
+  snap.inputs.rate = "40";
+  const list = store.updateProject([project], "a", snap, new Date(2026, 9, 14), true);
+  assert.deepStrictEqual(list[0].timeline, project.timeline);
+  assert.strictEqual(list[0].job, "logo");
+  assert.strictEqual(list[0].inputs.rate, "40");
+  // Renaming keeps it too.
+  assert.deepStrictEqual(store.renameProject(list, "a", "Luigi's menu, final", new Date(2026, 9, 15))[0].timeline, project.timeline);
 });
 
 console.log("\n" + passed + " passed, " + failed + " failed");

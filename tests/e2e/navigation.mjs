@@ -1,11 +1,11 @@
 // Flow 7: navigation.
-import { forEachConfig, fresh, note, tap, closeAll, report, findings, BASE, sideways, log } from "./lib.mjs";
+import { forEachConfig, fresh, note, tap, closeAll, report, findings, BASE, sideways, log, seedProjects, savedProjects } from "./lib.mjs";
 const where = (p) => p.evaluate(() => !document.getElementById("crumb") ? { hash: location.href, screen: "not counter" } : ({ hash: location.hash, screen: document.body.className.match(/on-\w+/)?.[0], crumb: document.getElementById("crumb").hidden ? "" : document.getElementById("crumb-name").textContent, count: document.getElementById("count").value, dialogs: [...document.querySelectorAll("dialog[open]")].length, armed: document.querySelectorAll(".armed").length, revealing: /revealing|reveal-hidden/.test(document.body.className) }));
 await forEachConfig(async (ctx) => {
   const p = ctx.page;
   await fresh(ctx);
   // Make a saved project to visit.
-  await p.evaluate(() => { localStorage.setItem("counter.projects", projectStore.serializeProjects([projectStore.createProject("Poster job", projectStore.exampleDraft("poster"), "pp1", new Date(2026, 9, 1))])); });
+  await seedProjects(p, await p.evaluate(() => [projectStore.createProject("Poster job", projectStore.exampleDraft("poster"), "pp1", new Date(2026, 9, 1))]));
   await p.reload(); await p.waitForTimeout(200);
   const trail = [];
   const stepTo = async (label, fn) => { await fn(); await p.waitForTimeout(350); const w = await where(p); trail.push([label, w]); };
@@ -13,9 +13,9 @@ await forEachConfig(async (ctx) => {
   await stepTo("check", () => tap(ctx, "#check-offer"));
   await stepTo("edit details", () => tap(ctx, "#edit-details"));
   await stepTo("projects", () => tap(ctx, "#projects-link"));
-  await stepTo("open project", () => tap(ctx, "#project-rows .project-open"));
+  await stepTo("open project", () => tap(ctx, "#project-groups .project-open"));
   await stepTo("projects again", () => tap(ctx, "#projects-link"));
-  await stepTo("edit project", () => tap(ctx, '#project-rows [data-action="edit"]'));
+  await stepTo("edit project", () => tap(ctx, '#project-groups [data-action="edit"]'));
   const expectScreens = { start: "on-inputs", check: "on-results", "edit details": "on-inputs", projects: "on-projects", "open project": "on-results", "projects again": "on-projects", "edit project": "on-inputs" };
   for (const [label, w] of trail) if (w.screen !== expectScreens[label]) note(ctx, "forward " + label, JSON.stringify(w), "high");
   // "Edit details" goes back in history (it came from screen 1), so the
@@ -71,7 +71,7 @@ await forEachConfig(async (ctx) => {
   if (w.screen !== "on-inputs" || w.revealing || await p.evaluate(() => !!document.querySelector(".reveal-orb"))) note(ctx, "Back during reveal", JSON.stringify(w), "high");
   await p.goForward(); await p.waitForTimeout(3500);
   const w2 = await where(p);
-  if (w2.screen !== "on-results" || w2.revealing || (await p.textContent("#hero-amount")) !== "17.39") note(ctx, "Forward after reveal", JSON.stringify(w2) + " " + await p.textContent("#hero-amount"), "high");
+  if (w2.screen !== "on-results" || w2.revealing || (await p.textContent("#hero-amount")) !== "15.65") note(ctx, "Forward after reveal", JSON.stringify(w2) + " " + await p.textContent("#hero-amount"), "high");
 }, { widths: [390, 1440], opts: { motion: true } });
 // New calculation, in the header: every screen (phone screen 2 leaves it out
 // for room; Edit is one tap away), the "Save this calculation first?" dialog.
@@ -127,7 +127,7 @@ await forEachConfig(async (ctx) => {
   if (!(await state()).save) note(ctx, "Save as project from dialog", "save dialog didn't open", "high");
   await p.keyboard.press("Enter"); await p.waitForTimeout(300);
   s = await state();
-  const saved = await p.evaluate(() => { const list = JSON.parse(localStorage.getItem("counter.projects") || "[]"); return list.map((x) => x.job + ":" + x.inputs.count).join(","); });
+  const saved = (await savedProjects(p)).map((x) => x.job + ":" + x.inputs.count).join(",");
   if (s.dialog || s.save || s.screen !== "on-inputs" || s.job !== "menu" || s.count !== "2" || s.projects !== "1" || saved !== "logo:5") note(ctx, "Save as project, then fresh", JSON.stringify(s) + " saved " + saved, "high");
 }, { widths: [390, 1440] });
 report("navigation"); await closeAll();

@@ -2,7 +2,10 @@
 // saved result. Uses the example set from projects.test.js: the numbers, the
 // table toggles (and that a rename keeps them), the tooltip, the Fix button
 // landing on Ways to close the gap, and the layout at 375, 768, 1024, and 1440.
-import { forEachConfig, note, closeAll, report, BASE, axe, sideways, badText } from "./lib.mjs";
+// Working and Paid projects count what was agreed or received, "Client pays"
+// in the table, the tooltip by stage, and the fix card when only agreed jobs
+// came up short.
+import { forEachConfig, note, closeAll, report, BASE, axe, sideways, badText, seedProjects } from "./lib.mjs";
 
 function project(name, rate, hours, offer, expenses, day, offerStatus = "amount") {
   const date = new Date(2026, 9, day, 12).toISOString();
@@ -24,7 +27,8 @@ const EXAMPLE = [
 
 async function seed(p, list, hash) {
   await p.goto(BASE);
-  await p.evaluate((data) => { localStorage.clear(); localStorage.setItem("counter.projects", JSON.stringify(data)); }, list);
+  await p.evaluate(() => localStorage.clear());
+  await seedProjects(p, list);
   await p.goto("about:blank");
   await p.goto(BASE + hash);
   await p.evaluate(() => document.fonts.ready);
@@ -85,7 +89,7 @@ await forEachConfig(async (ctx) => {
     "dash-gapline": "Social posts, Oct 14 is 74% of the gap.",
     "dash-meta": "5 jobs · Oct 7 to Oct 15 · after expenses",
     "dash-unpaid": "28.4",
-    "dash-unpaid-line": "Hours the offers did not cover. About 4 of every 10 hours.",
+    "dash-unpaid-line": "Hours the prices did not cover. About 4 of every 10 hours.",
     "dash-paid-hours": "41.1 hrs",
     "dash-unpaid-hours": "28.4 hrs",
     "dash-met": "1",
@@ -156,7 +160,7 @@ await forEachConfig(async (ctx) => {
   await axe(ctx, "dashboard tables");
   for (const issue of await p.evaluate(LAYOUT)) note(ctx, "layout with tables", issue, "medium");
   await sideways(ctx, "dashboard tables");
-  await p.click('#project-rows tr:first-child [data-action="rename"]');
+  await p.click('#project-groups tbody tr:first-child [data-action="rename"]');
   await p.fill(".row-rename", "Editorial illustration, renamed"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
   const kept = await p.evaluate(() => [document.getElementById("waterfall-toggle").textContent, document.getElementById("waterfall-table").hidden, document.getElementById("bullet-toggle").textContent, document.getElementById("bullet-table").hidden, document.querySelector("#bullet-table-rows").innerText.includes("renamed")]);
   if (kept.join() !== "Show as chart,false,Show as chart,false,true") note(ctx, "toggles after rename", JSON.stringify(kept), "high");
@@ -184,7 +188,7 @@ await forEachConfig(async (ctx) => {
   if (s.focus === "gap-heading") note(ctx, "reload after Fix", JSON.stringify(s), "high");
   // Opening the same project from the list afterward starts at the top.
   await p.goto(BASE + "#projects"); await p.waitForTimeout(250);
-  await p.click('#project-rows tr[data-id="social-posts"] .project-open'); await p.waitForTimeout(400);
+  await p.click('#project-groups tbody tr[data-id="social-posts"] .project-open'); await p.waitForTimeout(400);
   s = await p.evaluate(() => ({ y: scrollY, focus: document.activeElement.id }));
   if (s.y !== 0 || s.focus === "gap-heading") note(ctx, "open after Fix", JSON.stringify(s), "high");
   // The card's link goes to Projects.
@@ -207,6 +211,10 @@ await forEachConfig(async (ctx) => {
   await p.goto(BASE + "#projects"); await p.waitForTimeout(250);
   const one = await p.evaluate(() => [document.getElementById("dash-based").textContent, document.getElementById("dash-gapline").textContent, document.getElementById("dash-meta").textContent]);
   if (one.join("|") !== "Based on 1 of 2 projects. The rest need an offer or hours.|All of it came from Menu, Oct 11.|1 job · Oct 11 · after expenses") note(ctx, "one project", one.join(" | "), "medium");
+  // Two short jobs, but a gain offsets one: Menu (-$108) alone is more than the $88 gap.
+  await seed(p, [project("Menu, Oct 11", 25, 11.5, 200, 20, 11), project("Short, Oct 2", 25, 10, 240, 20, 2), project("Over, Oct 3", 25, 10, 320, 20, 3)], "#projects");
+  const closes = await p.evaluate(() => [document.getElementById("dash-gapline").hidden, document.getElementById("dash-gapline").textContent]);
+  if (closes.join("|") !== "false|Fixing Menu, Oct 11 alone would close the whole gap.") note(ctx, "fix closes the gap", closes.join(" | "), "medium");
   // None counted: one line instead of the dashboard.
   await seed(p, [noOffer], "#projects");
   const none = await p.evaluate(() => [document.getElementById("dashboard").hidden, document.getElementById("dashboard-empty").hidden, document.getElementById("dashboard-empty").textContent]);
@@ -217,7 +225,47 @@ await forEachConfig(async (ctx) => {
   if (over.join("|") !== "171%|nothing short|none") note(ctx, "summary card over 100%", over.join(" | "), "medium");
   await p.goto(BASE + "#projects"); await p.waitForTimeout(250);
   const all = await p.evaluate(() => [document.getElementById("dash-lead").textContent, document.getElementById("dash-gapline").hidden, document.getElementById("dash-fix-line").textContent, document.getElementById("fix-button").hidden, document.getElementById("dash-unpaid-line").textContent, document.getElementById("dash-met-line").textContent]);
-  if (all.join("|") !== "You kept 171% of your target pay. Your offers covered every hour.|true|Every job met your target.|true|Every hour was covered.|Every job paid what you asked for.") note(ctx, "all at target", all.join(" | "), "medium");
+  if (all.join("|") !== "You kept 171% of your target pay. Your prices covered every hour.|true|Every job met your target.|true|Every hour was covered.|Every job paid what you asked for.") note(ctx, "all at target", all.join(" | "), "medium");
   for (const issue of await p.evaluate(LAYOUT)) note(ctx, "layout, all at target", issue, "medium");
+
+  // Agreed and paid projects count their real numbers. Luigi's menu agreed
+  // $270 for 10 hrs ($20 expenses, $25 target) with a free 1 hr request; paid
+  // $310 for 13 real hours. Their calculations say $200, which must not show.
+  const timeline = {
+    stage: "working", quotedAt: "2026-10-11T10:00:00.000Z", workingAt: "2026-10-13T10:00:00.000Z", paidAt: null,
+    agreedCents: 27000, plannedHours: 10, expensesCents: 2000, targetCents: 2500,
+    requests: [{ id: "r1", at: "2026-10-20T10:00:00.000Z", text: "Darker background", hours: 1, decision: "free", rateCents: 2500, chargeCents: 0 }],
+    receivedCents: null, actualHours: null,
+  };
+  const working = Object.assign(project("Working menu, Oct 12", 25, 11.5, 200, 20, 12), { timeline });
+  const paid = Object.assign(project("Paid menu, Oct 11", 25, 11.5, 200, 20, 11), {
+    timeline: Object.assign({}, timeline, { stage: "paid", paidAt: "2026-10-30T10:00:00.000Z", receivedCents: 31000, actualHours: 13 }),
+  });
+  // Only agreed projects came up short: nothing to fix, and a line that says so.
+  await seed(p, [working, paid], "#projects");
+  const agreed = await p.evaluate(() => [document.getElementById("dash-fix-line").textContent, document.getElementById("fix-button").hidden,
+    document.getElementById("dash-fix-amount").hidden, document.getElementById("fix-chart").hidden, document.getElementById("dash-gapline").hidden]);
+  if (agreed.join("|") !== "Your projects that came up short are already agreed. Price the next one at your target.|true|true|true|true") note(ctx, "only agreed short", agreed.join(" | "), "high");
+  for (const issue of await p.evaluate(LAYOUT)) note(ctx, "layout, only agreed short", issue, "medium");
+  // The bullet table: "Client pays" shows what was received and what was agreed.
+  await p.click("#bullet-toggle"); await p.waitForTimeout(50);
+  const squash = (t) => t.split(/\s+/).join(" ").trim();
+  const head = await p.evaluate(() => document.querySelectorAll("#bullet-table thead th")[4].textContent);
+  const agreedRows = (await p.evaluate(() => [...document.querySelectorAll("#bullet-table-rows tr")].map((r) => r.innerText))).map(squash);
+  const clientPays = [squash(head)].concat(agreedRows).join(" | ");
+  if (clientPays !=="Client pays | Paid menu, Oct 11 $22.31/hr $25/hr 89% $310 13 hrs 1.4 hrs | Working menu, Oct 12 $22.73/hr $25/hr 91% $270 11 hrs 1 hr") note(ctx, "client pays", clientPays, "high");
+  await axe(ctx, "dashboard with agreed projects");
+  await sideways(ctx, "dashboard with agreed projects");
+  // The tooltip names the amount by stage (desktop only).
+  if (wide) {
+    await p.click("#bullet-toggle"); await p.waitForTimeout(50);
+    const tips = [];
+    for (const row of await p.$$("#bullet-rows .bullet-row")) {
+      await row.hover(); await p.waitForTimeout(60);
+      tips.push(await p.evaluate(() => document.querySelector("#bullet-tip .bullet-tip-line").textContent));
+    }
+    if (tips.join(" | ") !== "Received $310 · 13 hrs | Agreed $270 · 11 hrs") note(ctx, "tooltip by stage", tips.join(" | "), "medium");
+    await p.mouse.move(0, 0);
+  }
 }, { widths: [375, 768, 1024, 1440] });
 report("dashboard"); await closeAll();
