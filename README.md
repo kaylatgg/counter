@@ -24,7 +24,7 @@ Students price the work they can see. In the example menu job, 5.5 of the 11.5 h
 - **Client requests.** When a client asks for more after saying yes, choose to do it free or charge for it, and see what each choice does to your rate. If you charge, Counter writes the message to send.
 - **Real hours when paid.** Enter what you received and the hours the job really took, and see what it really paid per hour after expenses.
 - **Counter learns.** After 3 paid projects of the same type, Counter compares the hours you planned with the hours you worked and suggests hours for the next quote.
-- **Your pricing so far** uses the agreed price for Working projects, and the amount received and real hours for Paid ones.
+- **Your pricing so far** uses the agreed price plus any charges for Working projects, and the amount received and real hours for Paid ones.
 - **Backup, restore, and spreadsheet.** Download a backup file and restore it in another browser or on another device, or download your projects as a spreadsheet (CSV).
 
 Projects saved in v1 carry over unchanged.
@@ -39,7 +39,7 @@ Each visual answers one question a student has while pricing a job.
 | Where your 11.5 hours go | How far does the offer go at my target? | One bar split where the offer, after expenses, stops covering your target rate, then the hours by task, so the work outside production is easy to see. |
 | Your rate drops as hours grow | When does this job stop paying my target? | A line chart of pay per hour against hours, crossing the target line. Drag or use arrow keys to scrub any number of hours. |
 | Ways to close the gap | What can I change? | Up to three cards, side by side on desktop, each with its option's work on one shared scale, so price and scope trade-offs compare at a glance. |
-| Your pricing so far (waterfall) | Where did my money go across every job? | The bridge chart finance teams use in earnings reports, turned into rows on smaller screens: from target pay, each job's shortfall or gain, to what you kept. Every step adds up to the dollar. Working jobs use the agreed price, and Paid jobs the amount received and the real hours. |
+| Your pricing so far (waterfall) | Where did my money go across every job? | The bridge chart finance teams use in earnings reports, turned into rows on smaller screens: from target pay, each job's shortfall or gain, to what you kept. Every step adds up to the dollar. Working jobs use the agreed price plus any charges, and Paid jobs the amount received and the real hours. |
 | Each job vs your target | Which jobs are underpriced? | A bullet chart: each job as a share of its own target, lowest first, so different targets compare on one scale. |
 | Projects by stage | Which jobs pay my target? | A rate bar per project on one dollar scale from $0, with a mark at each project's target, so Working, Quoted, and Paid jobs compare at a glance. |
 | The client asked for more | Should I do this free or charge for it? | Three bars on one scale, for now, free, and charge, so the cost of a free favor shows before you answer. |
