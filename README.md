@@ -18,6 +18,17 @@ Counter is for art and design students who are starting to take paid freelance w
 
 Students price the work they can see. In the example menu job, 5.5 of the 11.5 hours are emails, revisions, and file prep, not design. That's almost half the job, and it's the half that goes unpaid. Every screen in Counter is built to make those hours visible, then show what the offer really pays for them.
 
+## What's new in v2
+
+- **Project stages.** Mark a saved project Quoted, Working, or Paid as the job moves along, and see the Projects page grouped by stage.
+- **Client requests.** When a client asks for more after saying yes, choose to do it free or charge for it, and see what each choice does to your rate. If you charge, Counter writes the message to send.
+- **Real hours when paid.** Enter what you received and the hours the job really took, and see what it really paid per hour after expenses.
+- **Counter learns.** After 3 paid projects of the same type, Counter compares the hours you planned with the hours you worked and suggests hours for the next quote.
+- **Your pricing so far** uses the agreed price for Working projects, and the amount received and real hours for Paid ones.
+- **Backup, restore, and spreadsheet.** Download a backup file and restore it in another browser or on another device, or download your projects as a spreadsheet (CSV).
+
+Projects saved in v1 carry over unchanged.
+
 ## Data visualization
 
 Each visual answers one question a student has while pricing a job.
@@ -28,14 +39,26 @@ Each visual answers one question a student has while pricing a job.
 | Where your 11.5 hours go | How far does the offer go at my target? | One bar split where the offer, after expenses, stops covering your target rate, then the hours by task, so the work outside production is easy to see. |
 | Your rate drops as hours grow | When does this job stop paying my target? | A line chart of pay per hour against hours, crossing the target line. Drag or use arrow keys to scrub any number of hours. |
 | Ways to close the gap | What can I change? | Up to three cards, side by side on desktop, each with its option's work on one shared scale, so price and scope trade-offs compare at a glance. |
-| Your pricing so far (waterfall) | Where did my money go across every job? | The bridge chart finance teams use in earnings reports, turned into rows on smaller screens: from target pay, each job's shortfall or gain, to what you kept. Every step adds up to the dollar. |
+| Your pricing so far (waterfall) | Where did my money go across every job? | The bridge chart finance teams use in earnings reports, turned into rows on smaller screens: from target pay, each job's shortfall or gain, to what you kept. Every step adds up to the dollar. Working jobs use the agreed price, and Paid jobs the amount received and the real hours. |
 | Each job vs your target | Which jobs are underpriced? | A bullet chart: each job as a share of its own target, lowest first, so different targets compare on one scale. |
+| Projects by stage | Which jobs pay my target? | A rate bar per project on one dollar scale from $0, with a mark at each project's target, so Working, Quoted, and Paid jobs compare at a glance. |
+| The client asked for more | Should I do this free or charge for it? | Three bars on one scale, for now, free, and charge, so the cost of a free favor shows before you answer. |
+| Your rate, request by request | What did each request do to my rate? | One bar per request, showing the rate it leaves you, so small free favors add up where you can see them. |
+| Counter learns | How long do my jobs really take? | A stacked bar per paid project, with planned, took longer, and client added (not counted), so your own planning stays separate from what the client asked for later. |
 
 ![Counter's result screen on desktop: "This offer pays, after expenses, $15.65/hr" on a sunset gradient, then the estimate, the gap, the hours $180 covers at $25/hr, and the rate before expenses](docs/screenshot-result-desktop.png)
 
 ![The two result charts: "Where your 11.5 hours go", a bar split at "$180 covers up to here at $25/hr" into 7.2 hrs at your target and 4.3 hrs more than it covers, then the hours by task; and "Your rate drops as hours grow", a curve crossing the $25 target at 7.2 hours](docs/screenshot-charts.png)
 
 ![The Projects dashboard: "You kept 55% of your target pay" with a waterfall from $2,508 target pay to $1,370 kept, cards for unpaid hours, jobs at your target, and the biggest fix, then a bullet chart of each job against its target](docs/screenshot-dashboard.png)
+
+![The Projects page grouped by stage. Working: Luigi's menu, agreed $270, pays $22.73/hr now, 1 hr free. Quoted: a logo at $345 whose offer pays $13.85/hr, and a poster at $260 whose offer pays $18.95/hr. Paid: Luna Café menu, $310 received, really paid $22.31/hr for 13 of 10 planned hrs. Every rate is a bar on one scale with a mark at the $25 target](docs/screenshot-projects-stages.png)
+
+![The "The client asked for more" dialog for one more round of changes, 1.5 hrs: the rate now is $22.73/hr, doing it free gives $20.00/hr (−$2.73), and Charge $40, picked, gives $23.20/hr (+$0.47), all on one scale with the $25 target](docs/screenshot-request.png)
+
+![A Paid project, Luna Café menu: "This project really paid, after expenses, $22.31/hr" for 13 hrs and $310, then "Your rate, request by request": planned $25.00, $22.73 after a free request, $23.20 after a $40 charged request, and $22.31 real](docs/screenshot-project-paid.png)
+
+![Counter learns, from 3 paid menu projects: "Your own work ran about 10% over what you planned," a stacked bar per project with planned hours, the time it took longer, and hours the client added, then "So for this menu, plan 11 hrs, not 10."](docs/screenshot-learns.png)
 
 ## Rules every chart follows
 
@@ -73,12 +96,14 @@ Change: the calculation autosaves, so closing the tab loses nothing. One-tap + a
 - A share link and Save image, to send the breakdown.
 - Projects that save in the browser.
 - A Projects dashboard with one suggested fix.
+- Download a backup of your projects and restore it, with a reminder to back up.
+- Download your projects as a spreadsheet (CSV) for Excel, Google Sheets, or Numbers.
 
 ## Accessibility
 
 Built to WCAG AA: every text and control contrast passes, everything works with the keyboard only, screen readers hear a short summary of the result after each change, and with reduced motion on, nothing moves.
 
-Lighthouse, October 18, 2026, on the live site (from [docs/QA-launch.md](docs/QA-launch.md)):
+Lighthouse scores for v1, October 18, 2026, on the live site (from [docs/QA-launch.md](docs/QA-launch.md)):
 
 | Page | Mode | Performance | Accessibility | Best Practices | SEO |
 |---|---|---|---|---|---|
@@ -95,15 +120,20 @@ Nothing loses points: the favicon and the meta description are in.
 
 Plain HTML, CSS, and JavaScript, with no build step and no frameworks. The fonts are stored in the repo.
 
-214 unit tests (97 for the math, 10 for share links, 47 for projects, 27 for saving, 33 for backups) run on every push. 21 browser tests run locally in Chromium and WebKit, at widths from 320 to 1440px.
+364 unit tests (97 for the math, 10 for share links, 64 for projects, 32 for saving, 36 for backups, 76 for stages and requests, 28 for Counter learns, 21 for the spreadsheet) run on every push. 25 browser test files run locally in Chromium and WebKit, at widths from 320 to 1440px.
 
-In a production fintech build, I'd use TypeScript and store money in whole cents.
+v2 stores every new amount in whole cents. In a production fintech build, I'd also move the v1 math to cents and use TypeScript.
 
 ## Design process
 
 - [docs/DESIGN.md](docs/DESIGN.md): the design system.
 - [docs/DECISIONS.md](docs/DECISIONS.md): every decision and why.
 - [docs/QA-launch.md](docs/QA-launch.md): the launch audit.
+
+## Versions
+
+- v1, October 2026: tag `v1-final`.
+- v2, December 3, 2026: tag `v2.0.0`. [Release note](https://github.com/kaylatgg/counter/releases/tag/v2.0.0).
 
 ## Run it
 
@@ -112,7 +142,7 @@ Open `index.html` in a browser. There's no build step.
 ## Tests
 
 ```
-npm run test:unit   # the math, share link, and projects tests (plain Node, no install needed)
+npm run test:unit   # all the unit tests (plain Node, no install needed)
 npm test            # those, then the browser tests
 ```
 
