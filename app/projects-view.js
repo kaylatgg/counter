@@ -355,6 +355,26 @@ function downloadBackup() {
   renderBackupRow();
 }
 
+// The projects as a spreadsheet (CSV), one row each. Not a backup: Counter
+// can't read it back in, so it doesn't reset the backup reminder.
+function downloadSpreadsheet() {
+  const now = new Date();
+  try {
+    const blob = new Blob([projectSpreadsheet.csvFor(projectList, now)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = projectSpreadsheet.csvFileName(now);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  } catch (error) {
+    return;
+  }
+  announce("Spreadsheet downloaded");
+}
+
 // One dialog, three states: the preview (Restore and Cancel), or a message
 // with only Close.
 function showRestoreDialog(question, text, unreadable, canRestore, opener) {
