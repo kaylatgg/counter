@@ -85,12 +85,114 @@ function renderStageView() {
   show(byId("project-hero"), projectMode);
   show(byId("project-body"), projectMode);
   syncQuoteTools();
+  renderStageNote(project, timeline);
   if (!timeline) return;
   renderStageBar(timeline);
   if (projectMode) {
     renderProjectHero(project, timeline);
     renderPricingState();
   }
+}
+
+// The note after "They said yes" or "Mark as paid" (docs/DECISIONS.md 63):
+// { projectId, kind }, kind "yes" or "paid". Never saved, so a reload or
+// opening the project again shows none. stageNoteFade is set with it, so
+// the note fades in once, on the draw right after the stage change.
+let stageNote = null;
+let stageNoteFade = false;
+const STAGE_NOTE_STAGE = { yes: "working", paid: "paid" };
+
+function showStageNote(project, kind) {
+  stageNote = { projectId: project.id, kind: kind };
+  stageNoteFade = true;
+}
+
+function clearStageNote() {
+  stageNote = null;
+  stageNoteFade = false;
+}
+
+// The note's words and mark for a project that just moved. Paid compares the
+// real rate with the target in cents: at or above is "Nice work", under says so.
+function stageNoteContent(project, kind) {
+  const timeline = projectTimeline.timelineOf(project);
+  if (kind === "yes") {
+    return {
+      mark: "yes",
+      title: "You got the job.",
+      text: centsPrice(timeline.agreedCents) + " agreed. When the client asks for more, press Client asked for more.",
+    };
+  }
+  const rate = projectTimeline.rateNowCents(project);
+  const target = timeline.targetCents;
+  const start = centsPrice(timeline.receivedCents) + " for " + calc.formatHours(timeline.actualHours) + " is " +
+    centsMoney(rate) + "/hr, ";
+  if (rate >= target) {
+    return {
+      mark: "paid",
+      title: "Paid. Nice work.",
+      text: start + (rate === target ? "right at" : "above") + " your " + centsPrice(target) + " target.",
+    };
+  }
+  return {
+    mark: "under",
+    title: "Paid. That's one more job done.",
+    text: start + centsMoney(target - rate) + " under your target. Every paid job helps you price the next one.",
+  };
+}
+
+// What screen readers hear after the stage change: the note's own words.
+function stageNoteSpoken(project, kind) {
+  const content = stageNoteContent(project, kind);
+  return content.title + " " + content.text;
+}
+
+// A check mark, drawn with SVG elements (no innerHTML). SVG_NS is charts.js's.
+function stageNoteCheck() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("focusable", "false");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", "M4 10.5l4 4 8-9");
+  svg.appendChild(path);
+  return svg;
+}
+
+// Shows the note only for the open project, while it's still in the stage it
+// moved to, and never in read-only mode.
+function renderStageNote(project, timeline) {
+  const note = byId("stage-note");
+  const showing = Boolean(stageNote && project && timeline && !projectsReadOnly &&
+    stageNote.projectId === project.id && timeline.stage === STAGE_NOTE_STAGE[stageNote.kind]);
+  if (!showing) {
+    note.classList.remove("fade-in");
+    show(note, false);
+    return;
+  }
+  const content = stageNoteContent(project, stageNote.kind);
+  const mark = byId("stage-note-mark");
+  if (mark.dataset.mark !== content.mark) {
+    mark.dataset.mark = content.mark;
+    mark.className = "stage-note-mark " + content.mark;
+    mark.textContent = "";
+    if (content.mark !== "yes") mark.appendChild(stageNoteCheck());
+  }
+  byId("stage-note-title").textContent = content.title;
+  byId("stage-note-text").textContent = content.text;
+  show(note, true);
+  if (stageNoteFade) {
+    stageNoteFade = false;
+    note.classList.remove("fade-in");
+    // Restart the fade even if the class was still on from an earlier note.
+    void note.offsetWidth;
+    note.classList.add("fade-in");
+  }
+}
+
+// The fade plays once: without the class, showing the note again (after
+// Edit details, say) doesn't replay it.
+function endStageNoteFade(event) {
+  if (event.animationName === "stage-note-in") event.currentTarget.classList.remove("fade-in");
 }
 
 // Set by applyStage just before it saves, so the white thumb slides only
@@ -426,7 +528,8 @@ function submitWorking(event) {
     showRefusal("working-refusal", result.reason);
     return;
   }
-  applyStage(result.project, "Moved to Working");
+  showStageNote(result.project, "yes");
+  applyStage(result.project, stageNoteSpoken(result.project, "yes"));
 }
 
 // "Mark as paid": the amount received and the real hours.
@@ -498,7 +601,8 @@ function submitPaid(event) {
     showRefusal("paid-refusal", result.reason);
     return;
   }
-  applyStage(result.project, "Marked as paid");
+  showStageNote(result.project, "paid");
+  applyStage(result.project, stageNoteSpoken(result.project, "paid"));
 }
 
 // Moving back one stage, after a confirm. Focus starts on Cancel, the safe choice.
@@ -522,6 +626,7 @@ function confirmBack() {
     return;
   }
   const stage = projectTimeline.timelineOf(result.project).stage;
+  clearStageNote();
   applyStage(result.project, stage === "working" ? "Moved back to Working" : "Moved back to Quoted");
 }
 

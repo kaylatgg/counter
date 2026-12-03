@@ -238,6 +238,8 @@ function fillCalculator(values) {
 }
 
 function openProject(id) {
+  // The stage note is for the moment a stage changes, not for opening a project.
+  clearStageNote();
   currentId = id;
   draftOnScreen = false;
   fillCalculator(currentProject());
@@ -263,6 +265,7 @@ function leaveProject() {
 let afterSave = null;
 
 function startFresh() {
+  clearStageNote();
   draft = projectStore.exampleDraft("menu");
   persistDraft();
   draftOnScreen = false;

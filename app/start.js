@@ -199,6 +199,7 @@ byId("stage-pills").addEventListener("click", onStagePill);
 // Project stages (app/stages.js).
 byId("stage-forward").addEventListener("click", onStageForward);
 byId("stage-back").addEventListener("click", openBackDialog);
+byId("stage-note").addEventListener("animationend", endStageNoteFade);
 byId("working-form").addEventListener("submit", submitWorking);
 byId("working-cancel").addEventListener("click", dismissDialog);
 byId("agreed-price").addEventListener("input", onAgreedInput);
