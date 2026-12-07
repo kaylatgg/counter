@@ -143,7 +143,7 @@ await forEachConfig(async (ctx) => {
     if (wide && !tip.shown) note(ctx, "tooltip", "row " + (i + 1) + " shows no tooltip", "medium");
     if (!wide && tip.shown) note(ctx, "tooltip", "shows below 1024px", "low");
     if (tip.shown && (tip.over || tip.left < 0 || tip.right < 0)) note(ctx, "tooltip", `row ${i + 1} ${JSON.stringify(tip)}`, "high");
-    if (wide && i === 0 && tip.text !== "Social posts, Oct 14 Offer $500 · 24 hrs 15.3 hrs unpaid") note(ctx, "tooltip text", tip.text, "medium");
+    if (wide && i === 0 && tip.text !== "Social posts, Oct 14 Offer $500 · 24 hrs 15.3 hrs not covered") note(ctx, "tooltip text", tip.text, "medium");
   }
   await p.mouse.move(0, 0);
 

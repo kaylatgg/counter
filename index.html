@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://kaylatgg.github.io/counter/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="count every hour. A chart of 10 hours of work, where a $200 offer covers 7.2 hours and 2.8 hours are unpaid.">
+  <meta property="og:image:alt" content="count every hour. A chart of 10 hours of work, where a $200 offer covers 7.2 hours and 2.8 hours are not covered.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://kaylatgg.github.io/counter/og-image.png">
   <!-- Preload the two most used fonts. Only over http(s): opened as a file,
@@ -157,11 +157,11 @@
         </section>
 
         <section class="dash-card dash-unpaid" aria-labelledby="dash-unpaid-pill">
-          <h2 class="dash-pill" id="dash-unpaid-pill">Unpaid hours</h2>
+          <h2 class="dash-pill" id="dash-unpaid-pill">Hours not covered</h2>
           <p class="dash-number"><span class="dash-big" id="dash-unpaid"></span> <span class="dash-unit">hrs</span></p>
           <p class="dash-line" id="dash-unpaid-line"></p>
           <div class="dash-bar" aria-hidden="true"><span class="dash-paid" id="dash-paid-bar"></span><span class="dash-short" id="dash-unpaid-bar"></span></div>
-          <p class="dash-bar-labels"><span><span class="dash-strong" id="dash-paid-hours"></span> paid</span> <span><span class="dash-strong" id="dash-unpaid-hours"></span> unpaid</span></p>
+          <p class="dash-bar-labels"><span><span class="dash-strong" id="dash-paid-hours"></span> covered</span> <span><span class="dash-strong" id="dash-unpaid-hours"></span> not covered</span></p>
         </section>
 
         <section class="dash-card dash-met" aria-labelledby="dash-met-pill">
@@ -201,7 +201,7 @@
             </div>
             <div class="dash-table-wrap" id="bullet-table" role="region" aria-label="Each job vs your target, as a table" tabindex="0" hidden>
               <table class="dash-table">
-                <thead><tr><th scope="col">Project</th><th scope="col">Real rate after expenses</th><th scope="col">Target</th><th scope="col">Share of target</th><th scope="col">Client pays</th><th scope="col">Hours</th><th scope="col">Unpaid hours</th></tr></thead>
+                <thead><tr><th scope="col">Project</th><th scope="col">Real rate after expenses</th><th scope="col">Target</th><th scope="col">Share of target</th><th scope="col">Client pays</th><th scope="col">Hours</th><th scope="col">Hours not covered</th></tr></thead>
                 <tbody id="bullet-table-rows"></tbody>
               </table>
             </div>

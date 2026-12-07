@@ -960,7 +960,7 @@ function showBulletTip(row) {
   tip.textContent = "";
   tip.append(make("span", "bullet-tip-name", job.name),
     make("span", "bullet-tip-line", TIP_AMOUNT[job.stage] + " " + calc.formatPrice(job.offer) + " · " + calc.formatHours(job.hours)),
-    make("span", "bullet-tip-line", calc.formatHours(tenths(job.unpaidHours)) + " unpaid"));
+    make("span", "bullet-tip-line", calc.formatHours(tenths(job.unpaidHours)) + " not covered"));
   const track = row.querySelector(".bullet-track");
   const left = track.offsetLeft + track.offsetWidth / BULLET_MAX + 12;
   tip.style.left = left + "px";
