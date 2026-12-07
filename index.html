@@ -165,7 +165,7 @@
         </section>
 
         <section class="dash-card dash-met" aria-labelledby="dash-met-pill">
-          <h2 class="dash-pill" id="dash-met-pill">Jobs at your target</h2>
+          <h2 class="dash-pill" id="dash-met-pill">Projects at your target</h2>
           <p class="dash-number"><span class="dash-big" id="dash-met"></span> <span class="dash-unit" id="dash-met-of"></span></p>
           <p class="dash-line" id="dash-met-line"></p>
           <ul class="met-list" id="met-list"></ul>
@@ -184,11 +184,11 @@
 
         <section class="dash-card dash-each" aria-labelledby="dash-each-pill">
           <div class="dash-card-top">
-            <p class="dash-pill" id="dash-each-pill">Each job vs your target</p>
+            <p class="dash-pill" id="dash-each-pill">Each project vs your target</p>
             <button type="button" class="table-toggle" id="bullet-toggle" aria-controls="bullet-figure">Show as table</button>
           </div>
-          <h2 class="dash-title" id="dash-each-title">How close each job came to your target</h2>
-          <p class="dash-line">Real pay per hour as a share of the target you set for that job. Lowest first.</p>
+          <h2 class="dash-title" id="dash-each-title">How close each project came to your target</h2>
+          <p class="dash-line">Real pay per hour as a share of the target you set for that project. Lowest first.</p>
           <figure class="dash-figure" id="bullet-figure">
             <figcaption class="visually-hidden" id="bullet-summary"></figcaption>
             <div class="bullet-chart" id="bullet-chart">
@@ -199,7 +199,7 @@
                 <li><span class="legend-key dash-short"></span>short of your target</li>
               </ul>
             </div>
-            <div class="dash-table-wrap" id="bullet-table" role="region" aria-label="Each job vs your target, as a table" tabindex="0" hidden>
+            <div class="dash-table-wrap" id="bullet-table" role="region" aria-label="Each project vs your target, as a table" tabindex="0" hidden>
               <table class="dash-table">
                 <thead><tr><th scope="col">Project</th><th scope="col">Real rate after expenses</th><th scope="col">Target</th><th scope="col">Share of target</th><th scope="col">Client pays</th><th scope="col">Hours</th><th scope="col">Hours not covered</th></tr></thead>
                 <tbody id="bullet-table-rows"></tbody>
@@ -1020,7 +1020,7 @@
           </div>
         </div>
         <div class="request-rates">
-          <h3 class="request-rates-title">This job's hourly rate, after expenses</h3>
+          <h3 class="request-rates-title">This project's hourly rate, after expenses</h3>
           <div class="rbar-bars request-bars" id="request-bars"></div>
           <p class="error" id="request-choice-error" hidden><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.4" r="0.95" fill="currentColor"/></svg><span class="error-text">Choose Do it free or Charge.</span></p>
           <p class="request-rule" id="request-rule">$40 is 1.5 hrs at your $25 target, rounded up to the next $5.</p>

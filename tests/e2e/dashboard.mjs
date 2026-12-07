@@ -87,7 +87,7 @@ await forEachConfig(async (ctx) => {
     "dash-lead": wide ? "You kept 55% of your target pay. Read left to right to see where the other $1,138 went."
       : "You kept 55% of your target pay. Read down to see where the other $1,138 went.",
     "dash-gapline": "Social posts, Oct 14 is 74% of the gap.",
-    "dash-meta": "5 jobs · Oct 7 to Oct 15 · after expenses",
+    "dash-meta": "5 projects · Oct 7 to Oct 15 · after expenses",
     "dash-unpaid": "28.4",
     "dash-unpaid-line": "Hours the prices did not cover. About 4 of every 10 hours.",
     "dash-paid-hours": "41.1 hrs",
@@ -172,7 +172,7 @@ await forEachConfig(async (ctx) => {
   if (s.hash !== "#p/social-posts/result" || s.focus !== "gap-heading" || s.top < 0 || s.top > s.h / 2) note(ctx, "Fix button", JSON.stringify(s), "high");
   // The summary card: 5 projects count.
   const card = await p.evaluate(() => [...["pricing-card-percent", "pricing-card-text", "pricing-card-kept", "pricing-card-short"].map((i) => document.getElementById(i).textContent), !document.getElementById("pricing-card").hidden]);
-  if (card.join("|") !== "55%|of your target pay, across 5 jobs|$1,370 kept|$1,138 short|true") note(ctx, "summary card", card.join(" | "), "high");
+  if (card.join("|") !== "55%|of your target pay, across 5 projects|$1,370 kept|$1,138 short|true") note(ctx, "summary card", card.join(" | "), "high");
   for (const issue of await p.evaluate(LAYOUT)) note(ctx, "summary card layout", issue, "medium");
   await sideways(ctx, "summary card");
   await axe(ctx, "summary card");
@@ -210,7 +210,7 @@ await forEachConfig(async (ctx) => {
   if (await visible(p, "pricing-card")) note(ctx, "summary card", "shows with 1 counted project", "high");
   await p.goto(BASE + "#projects"); await p.waitForTimeout(250);
   const one = await p.evaluate(() => [document.getElementById("dash-based").textContent, document.getElementById("dash-gapline").textContent, document.getElementById("dash-meta").textContent]);
-  if (one.join("|") !== "Based on 1 of 2 projects. The rest need an offer or hours.|All of it came from Menu, Oct 11.|1 job · Oct 11 · after expenses") note(ctx, "one project", one.join(" | "), "medium");
+  if (one.join("|") !== "Based on 1 of 2 projects. The rest need an offer or hours.|All of it came from Menu, Oct 11.|1 project · Oct 11 · after expenses") note(ctx, "one project", one.join(" | "), "medium");
   // Two short jobs, but a gain offsets one: Menu (-$108) alone is more than the $88 gap.
   await seed(p, [project("Menu, Oct 11", 25, 11.5, 200, 20, 11), project("Short, Oct 2", 25, 10, 240, 20, 2), project("Over, Oct 3", 25, 10, 320, 20, 3)], "#projects");
   const closes = await p.evaluate(() => [document.getElementById("dash-gapline").hidden, document.getElementById("dash-gapline").textContent]);
@@ -225,7 +225,7 @@ await forEachConfig(async (ctx) => {
   if (over.join("|") !== "171%|nothing short|none") note(ctx, "summary card over 100%", over.join(" | "), "medium");
   await p.goto(BASE + "#projects"); await p.waitForTimeout(250);
   const all = await p.evaluate(() => [document.getElementById("dash-lead").textContent, document.getElementById("dash-gapline").hidden, document.getElementById("dash-fix-line").textContent, document.getElementById("fix-button").hidden, document.getElementById("dash-unpaid-line").textContent, document.getElementById("dash-met-line").textContent]);
-  if (all.join("|") !== "You kept 171% of your target pay. Your prices covered every hour.|true|Every job met your target.|true|Every hour was covered.|Every job paid what you asked for.") note(ctx, "all at target", all.join(" | "), "medium");
+  if (all.join("|") !== "You kept 171% of your target pay. Your prices covered every hour.|true|Every project met your target.|true|Every hour was covered.|Every project paid what you asked for.") note(ctx, "all at target", all.join(" | "), "medium");
   for (const issue of await p.evaluate(LAYOUT)) note(ctx, "layout, all at target", issue, "medium");
 
   // Agreed and paid projects count their real numbers. Luigi's menu agreed
