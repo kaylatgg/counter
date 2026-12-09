@@ -50,7 +50,7 @@ Each visual answers one question a student has while pricing a job.
 
 ![The two result charts: "Where your 11.5 hours go", a bar split at "$180 covers up to here at $25/hr" into 7.2 hrs at your target and 4.3 hrs more than it covers, then the hours by task; and "Your rate drops as hours grow", a curve crossing the $25 target at 7.2 hours](docs/screenshot-charts.png)
 
-![The Projects dashboard: "You kept 55% of your target pay" with a waterfall from $2,508 target pay to $1,370 kept, cards for unpaid hours, jobs at your target, and the biggest fix, then a bullet chart of each job against its target](docs/screenshot-dashboard.png)
+![The Projects dashboard: "You kept 69% of your target pay" with a waterfall from $888 target pay to $610 kept, cards for 11.1 hours not covered, 0 of 3 projects at your target, and a biggest fix of +$195, then a bullet chart of each project against its target](docs/screenshot-dashboard.png)
 
 ![The Projects page grouped by stage. Working: Luigi's menu, agreed $270, pays $22.73/hr now, 1 hr free. Quoted: a logo at $345 whose offer pays $13.85/hr, and a poster at $260 whose offer pays $18.95/hr. Paid: Luna Café menu, $310 received, really paid $22.31/hr for 13 of 10 planned hrs. Every rate is a bar on one scale with a mark at the $25 target](docs/screenshot-projects-stages.png)
 
