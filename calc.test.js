@@ -302,6 +302,43 @@ test("messages name each field in plain words", function () {
   });
 });
 
+test("each field has a largest value, and the limit itself is fine", function () {
+  assert.deepStrictEqual(errorsFor({ count: "500", rounds: "100", setupHours: "100", itemHours: "100",
+    communicationHours: "100", roundHours: "100", deliveryHours: "100", rate: "1000", expenses: "100000",
+    offer: "1000000", quote: "1000000" }), {});
+  assert.deepStrictEqual(errorsFor({ count: "501", rounds: "101", communicationHours: "100.5", rate: "1000.01",
+    expenses: "100001", offer: "1000001", quote: "1,000,001" }), {
+    count: "Use 500 or less for pages.",
+    rounds: "Use 100 or less for rounds of changes.",
+    communicationHours: "Use 100 or less for emails, calls, and meetings.",
+    rate: "Use $1,000 or less for your target hourly rate.",
+    expenses: "Use $100,000 or less for project expenses.",
+    offer: "Use $1,000,000 or less for the amount they offered.",
+    quote: "Use $1,000,000 or less for your price.",
+  });
+});
+
+test("limit messages use the job's words", function () {
+  const event = calc.validateInputs({
+    count: "501", rounds: "1", setupHours: "101", itemHours: "0.1", communicationHours: "1",
+    roundHours: "1", deliveryHours: "1", rate: "25", expenses: "20", offerStatus: "none", offer: "", quote: "",
+  }, "event").errors;
+  assert.deepStrictEqual(event, {
+    count: "Use 500 or less for edited photos.",
+    setupHours: "Use 100 or less for shoot and travel.",
+  });
+});
+
+test("the biggest numbers still calculate", function () {
+  const checked = calc.validateInputs({ count: "500", rounds: "100", setupHours: "100", itemHours: "100",
+    communicationHours: "100", roundHours: "100", deliveryHours: "100", rate: "1000", expenses: "100000",
+    offerStatus: "yes", offer: "1000000", quote: "" }, "menu");
+  assert.deepStrictEqual(checked.errors, {});
+  const r = calc.calculate(checked.values);
+  assert.strictEqual(r.hours.total, 60300);
+  assert.ok(Number.isFinite(r.estimate) && Number.isFinite(r.offer.hourlyAfter));
+});
+
 test("several errors at once are all reported", function () {
   const errors = errorsFor({ count: "1.5", rounds: "-2", rate: "0" });
   assert.deepStrictEqual(Object.keys(errors).sort(), ["count", "rate", "rounds"]);
@@ -350,7 +387,9 @@ test("\"-$5\" and \"$-5\" are both negative", function () {
 });
 
 test("\"1,000\" pages is still a whole number", function () {
-  assert.deepStrictEqual(calc.parseNumber("1,000", calc.FIELDS.count), { value: 1000 });
+  const noLimit = Object.assign({}, calc.FIELDS.count, { max: null });
+  assert.deepStrictEqual(calc.parseNumber("1,000", noLimit), { value: 1000 });
+  assert.strictEqual(calc.parseNumber("1,000", calc.FIELDS.count).error, "Use 500 or less for pages.");
 });
 
 group("Your quote");

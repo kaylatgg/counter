@@ -613,8 +613,8 @@ function targetHourly(rate) {
   return calc.formatPrice(rate) + "/hr";
 }
 
-function jobsText(count) {
-  return count + (count === 1 ? " job" : " jobs");
+function projectsText(count) {
+  return count + (count === 1 ? " project" : " projects");
 }
 
 function percentText(share) {
@@ -691,7 +691,7 @@ function renderDashHero(s, now) {
 
   const first = dashDate(s.firstCreated, now);
   const last = dashDate(s.lastCreated, now);
-  byId("dash-meta").textContent = jobsText(s.counted) + " · " + (first === last ? first : first + " to " + last) + " · after expenses";
+  byId("dash-meta").textContent = projectsText(s.counted) + " · " + (first === last ? first : first + " to " + last) + " · after expenses";
   const based = byId("dash-based");
   show(based, s.counted < s.total);
   based.textContent = "Based on " + s.counted + " of " + s.total + " projects. The rest need an offer or hours.";
@@ -707,7 +707,7 @@ function waterfallBars(s) {
     level += amount;
   }
   s.steps.forEach(function (job) { step(job.name, job.step, job.step < 0 ? "short of target" : "over target"); });
-  if (s.other) step("Other jobs (" + s.other.count + ")", s.other.step, "net of " + jobsText(s.other.count));
+  if (s.other) step("Other projects (" + s.other.count + ")", s.other.step, "net of " + projectsText(s.other.count));
   bars.push({ kind: "kept", name: "You kept", note: "after expenses", from: 0, to: s.kept, value: dashMoney(s.kept) });
   return bars;
 }
@@ -829,10 +829,10 @@ function renderMet(s) {
   byId("dash-met").textContent = s.met;
   byId("dash-met-of").textContent = "of " + s.counted;
   let line;
-  if (s.met === s.counted) line = "Every job paid what you asked for.";
-  else if (s.met === 0) line = "No job paid what you asked for yet.";
+  if (s.met === s.counted) line = "Every project paid what you asked for.";
+  else if (s.met === 0) line = "No project paid what you asked for yet.";
   else if (s.met === 1) line = "Only " + s.jobs.filter(function (job) { return job.metTarget; })[0].name + " paid what you asked for.";
-  else line = jobsText(s.met) + " paid what you asked for.";
+  else line = projectsText(s.met) + " paid what you asked for.";
   byId("dash-met-line").textContent = line;
 
   const list = byId("met-list");
@@ -859,7 +859,7 @@ function renderFix(s) {
     const agreedShort = s.jobs.some(function (job) { return job.step < 0; });
     byId("dash-fix-line").textContent = agreedShort
       ? "Your projects that came up short are already agreed. Price the next one at your target."
-      : "Every job met your target.";
+      : "Every project met your target.";
     return;
   }
   byId("dash-fix-amount").textContent = signedMoney(-fix.step);
@@ -960,7 +960,7 @@ function showBulletTip(row) {
   tip.textContent = "";
   tip.append(make("span", "bullet-tip-name", job.name),
     make("span", "bullet-tip-line", TIP_AMOUNT[job.stage] + " " + calc.formatPrice(job.offer) + " · " + calc.formatHours(job.hours)),
-    make("span", "bullet-tip-line", calc.formatHours(tenths(job.unpaidHours)) + " unpaid"));
+    make("span", "bullet-tip-line", calc.formatHours(tenths(job.unpaidHours)) + " not covered"));
   const track = row.querySelector(".bullet-track");
   const left = track.offsetLeft + track.offsetWidth / BULLET_MAX + 12;
   tip.style.left = left + "px";
@@ -976,7 +976,7 @@ function renderPricingCard() {
   show(card, Boolean(s) && s.counted >= 2);
   if (card.hidden) return;
   byId("pricing-card-percent").textContent = percentText(s.percent);
-  byId("pricing-card-text").textContent = "of your target pay, across " + jobsText(s.counted);
+  byId("pricing-card-text").textContent = "of your target pay, across " + projectsText(s.counted);
   const kept = clamp01(s.percent);
   setBar(byId("pricing-card-kept-bar"), kept);
   setBar(byId("pricing-card-short-bar"), 1 - kept);

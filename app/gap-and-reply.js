@@ -121,7 +121,7 @@ function renderGapOptions(r, values) {
       el.style.flexGrow = part[1];
       el.hidden = !(part[1] > 1e-9);
     });
-    q(".gap-work").textContent = calc.formatHours(option.hours) + " of work, " + calc.formatNumber(unpaid) + " unpaid";
+    q(".gap-work").textContent = calc.formatHours(option.hours) + " of work, " + calc.formatNumber(unpaid) + " not covered";
     q(".gap-saved-label").textContent = saved > 1e-9 ? calc.formatHours(saved) + " saved" : "";
     q(".gap-use").innerHTML = picked
       ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2.5 7.5 5.5 10.5 11.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>In your reply'

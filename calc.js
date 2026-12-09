@@ -1,20 +1,33 @@
 // Counter math. Pure functions only: no page code here.
 // Works in the browser (as globals) and in Node (through module.exports).
 
-// Each number field: how messages name it, whether it holds hours, and
-// whether it must be a whole number.
+// The largest value each field takes. They keep every number on screen at
+// 320px, even all at once, and match the stage dialogs' $100,000 for
+// expenses. money: the message shows the limit in dollars.
+const LIMITS = {
+  count: 500,
+  rounds: 100,
+  hours: 100,
+  rate: 1000,
+  expenses: 100000,
+  offer: 1000000,
+  quote: 1000000,
+};
+
+// Each number field: how messages name it, whether it holds hours, whether
+// it must be a whole number, and its largest value.
 const FIELDS = {
-  count: { name: "pages", whole: true },
-  rounds: { name: "rounds of changes", whole: true },
-  setupHours: { name: "concepts and sketches", hours: true },
-  itemHours: { name: "layout, per page", hours: true },
-  communicationHours: { name: "emails, calls, and meetings", hours: true },
-  roundHours: { name: "each round of changes", hours: true },
-  deliveryHours: { name: "print setup and export", hours: true },
-  rate: { name: "your target hourly rate" },
-  expenses: { name: "project expenses" },
-  offer: { name: "the amount they offered" },
-  quote: { name: "your price" },
+  count: { name: "pages", whole: true, max: LIMITS.count },
+  rounds: { name: "rounds of changes", whole: true, max: LIMITS.rounds },
+  setupHours: { name: "concepts and sketches", hours: true, max: LIMITS.hours },
+  itemHours: { name: "layout, per page", hours: true, max: LIMITS.hours },
+  communicationHours: { name: "emails, calls, and meetings", hours: true, max: LIMITS.hours },
+  roundHours: { name: "each round of changes", hours: true, max: LIMITS.hours },
+  deliveryHours: { name: "print setup and export", hours: true, max: LIMITS.hours },
+  rate: { name: "your target hourly rate", max: LIMITS.rate, money: true },
+  expenses: { name: "project expenses", max: LIMITS.expenses, money: true },
+  offer: { name: "the amount they offered", max: LIMITS.offer, money: true },
+  quote: { name: "your price", max: LIMITS.quote, money: true },
 };
 
 // Jobs. Each one names its stepper ("Pages"), its item ("page", "pages"), its
@@ -165,10 +178,10 @@ function fieldForJob(jobKey, fieldKey) {
 function fieldsFor(jobKey) {
   const job = JOBS[jobKey] || JOBS.menu;
   return Object.assign({}, FIELDS, {
-    count: { name: job.countLabel.toLowerCase(), whole: true },
-    setupHours: { name: job.setup.toLowerCase(), hours: true },
-    itemHours: { name: job.perItem.toLowerCase(), hours: true },
-    deliveryHours: { name: job.delivery.toLowerCase(), hours: true },
+    count: { name: job.countLabel.toLowerCase(), whole: true, max: LIMITS.count },
+    setupHours: { name: job.setup.toLowerCase(), hours: true, max: LIMITS.hours },
+    itemHours: { name: job.perItem.toLowerCase(), hours: true, max: LIMITS.hours },
+    deliveryHours: { name: job.delivery.toLowerCase(), hours: true, max: LIMITS.hours },
   });
 }
 
@@ -266,6 +279,10 @@ function parseNumber(raw, field) {
   }
   if (field.whole && !Number.isInteger(size)) {
     return { error: "Use a whole number for " + field.name + ".", kind: "notWhole" };
+  }
+  if (field.max != null && size > field.max) {
+    const limit = (field.money ? "$" : "") + formatNumber(field.max);
+    return { error: "Use " + limit + " or less for " + field.name + ".", kind: "tooBig" };
   }
   return { value: size };
 }
@@ -640,6 +657,7 @@ function formatPrice(amount) {
 
 // One object holding everything, so the page can call calc.calculate(...) and so on.
 const calc = {
+  LIMITS,
   FIELDS,
   JOBS,
   WORK_FIELDS,

@@ -140,7 +140,7 @@ await forEachConfig(async (ctx) => {
     label: "This project really paid, after expenses", amount: "22.31", job: "Menu · paid " + today,
     sentence: "13 hrs for $310. You planned $21.74 an hour.",
     stats: ["Received $310", "Real hours 13hrs", "Planned rate $21.74/hr"], rows: ["Planned $21.74/hr", "Real $22.31/hr"],
-    focus: "project-hero-label", announced: "Paid. That's one more job done. $310 for 13 hrs is $22.31/hr, $2.69 under your target. Every paid job helps you price the next one.", tools: [false, false],
+    focus: "project-hero-label", announced: "Paid. That's one more project done. $310 for 13 hrs is $22.31/hr, $2.69 under your target. Every paid project helps you price the next one.", tools: [false, false],
   });
   await axe(ctx, "paid");
   await sideways(ctx, "paid"); await badText(ctx, "paid");
@@ -398,9 +398,9 @@ await forEachConfig(async (ctx) => {
 
   // $310 for 13 hrs: $22.31, $2.69 under.
   await markPaid(ctx, "310", "13");
-  const underText = "$310 for 13 hrs is $22.31/hr, $2.69 under your target. Every paid job helps you price the next one.";
-  expectNote(ctx, "note, paid under", await note_(p), { shown: true, title: "Paid. That's one more job done.", text: underText,
-    mark: "under", check: true, announced: "Paid. That's one more job done. " + underText });
+  const underText = "$310 for 13 hrs is $22.31/hr, $2.69 under your target. Every paid project helps you price the next one.";
+  expectNote(ctx, "note, paid under", await note_(p), { shown: true, title: "Paid. That's one more project done.", text: underText,
+    mark: "under", check: true, announced: "Paid. That's one more project done. " + underText });
   await axe(ctx, "note, paid under");
 
   // A reload hides it.
