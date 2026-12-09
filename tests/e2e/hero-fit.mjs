@@ -7,7 +7,8 @@ const measure = (p) => p.evaluate(() => {
   const lines = new Set(parts.filter(r => r.width).map(r => Math.round(r.bottom / 40))).size;
   return { right: Math.max(...parts.map(r => r.right)), left: Math.min(...parts.filter(r => r.width).map(r => r.left)), roomR: room.right, panelR: panel.right, size: getComputedStyle(digits).fontSize, unit: getComputedStyle(document.querySelector(".hero-unit")).fontSize, text: digits.textContent.replace(/\s+/g, ""), oneLine: digits.getBoundingClientRect().height < parseFloat(getComputedStyle(digits).fontSize) * 1.3 };
 });
-const cases = [["offer", "200"], ["offer", "10000"], ["offer", "1000000"], ["offer", "99999999999"], ["expenses", "99999999999"], ["none+rate", "99999999999"], ["none", ""], ["offer", "0"]];
+// The biggest values the fields take: offer $1,000,000, expenses $100,000, rate $1,000.
+const cases = [["offer", "200"], ["offer", "10000"], ["offer", "1000000"], ["expenses", "100000"], ["none+rate", "1000"], ["none", ""], ["offer", "0"]];
 await forEachConfig(async (ctx) => {
   const p = ctx.page;
   for (const [what, v] of cases) {
@@ -28,7 +29,7 @@ await forEachConfig(async (ctx) => {
 // Live change between small and huge, with motion on: no frame is cut off.
 await forEachConfig(async (ctx) => {
   const p = ctx.page;
-  for (const [a, b] of [["200", "99999999999"], ["99999999999", "200"]]) {
+  for (const [a, b] of [["200", "1000000"], ["1000000", "200"]]) {
     await fresh(ctx); await p.fill("#offer", a); await p.evaluate(() => document.activeElement.blur());
     await p.locator("#check-offer").click(); await p.waitForTimeout(3500);
     await p.evaluate(() => scrollTo(0, 0));

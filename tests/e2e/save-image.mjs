@@ -18,7 +18,7 @@ const cases = {
   "0": { has: ["$0 covers none of the hours", "not covered"], not: ["covered by"] },
   "20": { has: ["$20 covers none of the hours", "not covered"], not: ["covered by"] },
   "310": { has: ["$310", "11.5 hrs at $25/hr"], not: ["covers none", "not covered"] },
-  bigprice: { quote: "99999999", has: ["$99,999,999"], not: ["11.5 hrs at $25/hr"] },
+  bigprice: { quote: "1000000", has: ["$1,000,000"], not: ["11.5 hrs at $25/hr"] },
   noexpenses: { expenses: "0", has: ["11.5 hrs at $25/hr", "$290"], not: ["in expenses"] },
 };
 await forEachConfig(async (ctx) => {

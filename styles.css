@@ -912,6 +912,7 @@ legend {
 }
 
 .stepper button {
+  flex: none;
   display: grid;
   place-items: center;
   width: 44px;
@@ -4626,6 +4627,28 @@ textarea {
 
   .stepper input {
     font-size: 28px;
+  }
+
+  /* A very long count (99,999 photos) never pushes Rounds of changes off
+     the screen. The row may reach 8px from the screen's edge (as 4-digit
+     counts already did at 360px); past that, only the count's box shrinks
+     and its number scrolls inside it, like any text field. Anything that
+     fit before stays exactly where it was. */
+  .steppers {
+    margin-right: -12px;
+  }
+
+  .stepper-field:first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .stepper-field:last-child {
+    flex: none;
+  }
+
+  .stepper-field:first-child .stepper input {
+    flex: 0 1 auto;
   }
 
   /* Tap areas of at least 44 by 44: padding grows the input's hit box and an

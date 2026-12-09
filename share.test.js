@@ -105,6 +105,20 @@ test("bad values use the examples, and the rest are kept", function () {
   assert.strictEqual(read.draft.inputs.communicationHours, "4");
 });
 
+test("values over a field's limit use the examples", function () {
+  const read = share.decodeShare(linkFor("menu", "graphic", {
+    count: "501", rate: "5000", expenses: "100001", offer: "2000000", communicationHours: "101",
+  }).hash);
+  assert.strictEqual(read.status, "partial");
+  assert.strictEqual(read.draft.inputs.count, "2");
+  assert.strictEqual(read.draft.inputs.rate, "25");
+  assert.strictEqual(read.draft.inputs.expenses, "20");
+  assert.strictEqual(read.draft.inputs.offer, "200");
+  assert.strictEqual(read.draft.inputs.communicationHours, "1.5");
+  const atLimit = share.decodeShare(linkFor("menu", "graphic", { count: "500", rate: "1000", offer: "1000000" }).hash);
+  assert.strictEqual(atLimit.status, "ok");
+});
+
 test("an unknown job uses the menu; a field that doesn't match the job is corrected", function () {
   const unknown = share.decodeShare(linkFor("menu", "graphic").hash.replace("job=menu", "job=mural"));
   assert.strictEqual(unknown.status, "partial");

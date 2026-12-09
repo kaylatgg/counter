@@ -78,17 +78,17 @@ await forEachConfig(async (ctx) => {
     if (focus !== id) note(ctx, `${id}="${value}"`, `Check the offer focused ${focus}`, "medium");
     await badText(ctx, `${id}="${value}"`);
   }
-  // Commas in money fields.
+  // Commas in money fields (the offer, which goes up to $1,000,000).
   await fresh(ctx);
-  for (const [typed, shown] of [["1983770", "1,983,770"], ["1,000", "1,000"], ["1000.5", "1,000.5"]]) {
-    await p.fill("#rate", typed); await p.locator("#rate").blur(); await p.waitForTimeout(60);
-    const v = await p.inputValue("#rate");
-    if (v !== shown) note(ctx, `rate "${typed}"`, `shows "${v}", expected "${shown}"`, "medium");
-    await p.focus("#rate");
-    const f = await p.inputValue("#rate");
-    if (f.includes(",")) note(ctx, `rate "${typed}"`, `focused shows "${f}" (should be plain digits)`, "low");
-    const inv = await p.getAttribute("#rate", "aria-invalid");
-    if (inv === "true") note(ctx, `rate "${typed}"`, "marked invalid", "high");
+  for (const [typed, shown] of [["983770", "983,770"], ["1,000", "1,000"], ["1000.5", "1,000.5"]]) {
+    await p.fill("#offer", typed); await p.locator("#offer").blur(); await p.waitForTimeout(60);
+    const v = await p.inputValue("#offer");
+    if (v !== shown) note(ctx, `offer "${typed}"`, `shows "${v}", expected "${shown}"`, "medium");
+    await p.focus("#offer");
+    const f = await p.inputValue("#offer");
+    if (f.includes(",")) note(ctx, `offer "${typed}"`, `focused shows "${f}" (should be plain digits)`, "low");
+    const inv = await p.getAttribute("#offer", "aria-invalid");
+    if (inv === "true") note(ctx, `offer "${typed}"`, "marked invalid", "high");
   }
   // Zero hours (Custom).
   await fresh(ctx);
@@ -109,19 +109,27 @@ await forEachConfig(async (ctx) => {
   const weeks = await p.evaluate(() => { const e = document.getElementById("work-weeks"); return e && !e.hidden ? e.textContent.trim() : ""; });
   if (!/That's about 99 weeks of full-time work\. Check your hours\./.test(weeks)) note(ctx, "huge hours", `weeks note "${weeks}"`, "medium");
   await sideways(ctx, "huge hours screen 1");
-  for (const [id, v] of [["rate", "99999999999"], ["expenses", "99999999999"], ["offer", "99999999999"], ["setup-hours", "99999999"], ["count", "999999"]]) {
+  // Each field over its limit shows an error and stays on screen 1; at its
+  // limit, screen 2 fits.
+  for (const [id, v, max] of [["rate", "99999999999", "1000"], ["expenses", "99999999999", "100000"], ["offer", "99999999999", "1000000"], ["setup-hours", "99999999", "100"], ["count", "999999", "500"]]) {
     await fresh(ctx);
     await p.fill("#" + id, v); await p.locator("#" + id).blur(); await p.waitForTimeout(80);
     await sideways(ctx, `huge ${id} screen 1`);
     await badText(ctx, `huge ${id} screen 1`);
+    const err = await p.evaluate((id) => { const e = document.getElementById(id + "-error"); return e ? e.textContent.trim() : ""; }, id);
+    if (!/^Use \$?[\d,]+ or less for /.test(err)) note(ctx, `huge ${id}`, `error "${err}"`, "high");
     await tap(ctx, "#check-offer"); await p.waitForTimeout(300);
-    if (await p.evaluate(() => document.body.classList.contains("on-results"))) {
-      await sideways(ctx, `huge ${id} screen 2`);
-      await badText(ctx, `huge ${id} screen 2`);
-      // Text overflowing its own box (cut-off numbers).
-      const clipped = await p.evaluate(() => [...document.querySelectorAll("#hero-panel .hero-amount, #metrics dd, .math-estimate, #group-legend li *, .budget-label")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className || e.tagName));
-      if (clipped.length) note(ctx, `huge ${id} screen 2`, "text past the window: " + clipped.join(", "), "medium");
-    }
+    if (await p.evaluate(() => document.body.classList.contains("on-results"))) note(ctx, `huge ${id}`, "went to screen 2 with an error", "high");
+
+    await fresh(ctx);
+    await p.fill("#" + id, max); await p.locator("#" + id).blur(); await p.waitForTimeout(80);
+    await tap(ctx, "#check-offer"); await p.waitForTimeout(300);
+    if (!(await p.evaluate(() => document.body.classList.contains("on-results")))) { note(ctx, `${id} at its limit`, "no result", "high"); continue; }
+    await sideways(ctx, `${id} at its limit, screen 2`);
+    await badText(ctx, `${id} at its limit, screen 2`);
+    // Text overflowing its own box (cut-off numbers).
+    const clipped = await p.evaluate(() => [...document.querySelectorAll("#hero-panel .hero-amount, #metrics dd, .math-estimate, #group-legend li *, .budget-label")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className || e.tagName));
+    if (clipped.length) note(ctx, `${id} at its limit, screen 2`, "text past the window: " + clipped.join(", "), "medium");
   }
 });
 // Hours arrows: half an hour up or down in the five work rows.

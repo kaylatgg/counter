@@ -136,8 +136,8 @@ function stageNoteContent(project, kind) {
   }
   return {
     mark: "under",
-    title: "Paid. That's one more job done.",
-    text: start + centsMoney(target - rate) + " under your target. Every paid job helps you price the next one.",
+    title: "Paid. That's one more project done.",
+    text: start + centsMoney(target - rate) + " under your target. Every paid project helps you price the next one.",
   };
 }
 

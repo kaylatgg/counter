@@ -8,7 +8,6 @@
 // projects not here yet are added. A backup file is only ever read with
 // JSON.parse.
 
-const backupProjects = typeof projectStore !== "undefined" ? projectStore : require("./projects.js");
 const backupStorage = typeof projectStorage !== "undefined" ? projectStorage : require("./store.js");
 
 // Backups share the saved data's version: files from version 2 (no timelines)
