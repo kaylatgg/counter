@@ -8,7 +8,7 @@ Counter helps creative freelancers count all the work in a job, including the em
 
 **Live:** https://kaylatgg.github.io/counter/
 
-![count every hour. A chart of 10 hours of work, where a $200 offer covers 7.2 hours and 2.8 hours are unpaid.](og-image.png)
+![count every hour. A chart of 10 hours of work, where a $200 offer covers 7.2 hours and 2.8 hours are not covered.](og-image.png)
 
 ## The problem
 
